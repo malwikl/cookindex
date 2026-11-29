@@ -1,4 +1,4 @@
-module myrecipes
+module github.com/malwikl/cookindex
 
 go 1.26.0
 

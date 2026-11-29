@@ -152,6 +152,9 @@
         <button class="option-row primary">{{template "action-icon" "upload"}}<span>{{t .Lang "Replace Mela recipes"}}</span></button>
       </form>
     </details>
+    <a class="option-row" href="https://github.com/malwikl/cookindex"><span>{{t .Lang "Repository"}}</span></a>
+    <a class="option-row" href="https://github.com/malwikl/cookindex/blob/main/README.md"><span>{{t .Lang "Help"}}</span></a>
+    <a class="option-row" href="https://github.com/malwikl/cookindex/blob/main/THIRD_PARTY_NOTICES.md"><span>{{t .Lang "Licenses"}}</span></a>
     <a class="option-row" href="/export" download>{{template "action-icon" "download"}}<span>{{t .Lang "Export all recipes"}}</span></a>
     <label class="option-row">
       {{template "action-icon" "group"}}<span>{{t .Lang "Group by category"}}</span>
@@ -191,7 +194,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{{with .LinkImport}}{{if .ConfirmDelete}}{{t $.Lang "Delete recipe"}}{{else if .Key}}{{t $.Lang "Edit recipe"}}{{else if .Token}}{{t $.Lang "Review recipe"}}{{else}}{{t $.Lang "Import from link"}}{{end}} · {{end}}{{with .Selected}}{{.Title}} ({{end}}{{t .Lang "My Recipes"}}{{if .Selected}}){{end}}</title>
+  <title>{{with .LinkImport}}{{if .ConfirmDelete}}{{t $.Lang "Delete recipe"}}{{else if .Key}}{{t $.Lang "Edit recipe"}}{{else if .Token}}{{t $.Lang "Review recipe"}}{{else}}{{t $.Lang "Import from link"}}{{end}} · {{end}}{{with .Selected}}{{.Title}} ({{end}}{{t .Lang "CookIndex"}}{{if .Selected}}){{end}}</title>
   <meta name="description" content="{{t .Lang "Browse your recipes, adjust quantities, and cook step by step."}}">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/app-192.png">
@@ -266,7 +269,7 @@
 {{else}}
   <header class="top{{if not .Offline}} collection-header{{end}}">
     {{if .Offline}}
-    <div class="header-start"><a class="brand" href="/">{{t $lang "My Recipes"}}</a></div>
+    <div class="header-start"><a class="brand" href="/">{{t $lang "CookIndex"}}</a></div>
     {{else}}
     {{template "settings" .}}
       <form action="/" method="get" class="filters">

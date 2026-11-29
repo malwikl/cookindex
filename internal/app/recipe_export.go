@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"archive/zip"
@@ -170,7 +170,7 @@ func (a app) makeMelaArchive(ctx context.Context, output io.Writer) error {
 }
 
 func (a app) exportCollection(w http.ResponseWriter, r *http.Request) {
-	file, err := os.CreateTemp("", "myrecipes-*.melarecipes")
+	file, err := os.CreateTemp("", "cookindex-*.melarecipes")
 	if err != nil {
 		exportError(w, r, err)
 		return
@@ -185,6 +185,6 @@ func (a app) exportCollection(w http.ResponseWriter, r *http.Request) {
 		exportError(w, r, err)
 		return
 	}
-	melaDownload(w, "application/zip", "My Recipes.melarecipes")
+	melaDownload(w, "application/zip", "CookIndex.melarecipes")
 	io.Copy(w, file)
 }

@@ -1,6 +1,6 @@
 {{define "link-import"}}
 {{$lang := .Lang}}
-<header class="top"><a class="brand" href="/">{{t $lang "My Recipes"}}</a>{{template "timer" .}}</header>
+<header class="top"><a class="brand" href="/">{{t $lang "CookIndex"}}</a>{{template "timer" .}}</header>
 <main class="link-import">
   {{with .LinkImport}}
   <h1>{{if .ConfirmDelete}}{{t $lang "Delete recipe"}}{{else if .Key}}{{t $lang "Edit recipe"}}{{else if .Token}}{{t $lang "Review recipe"}}{{else}}{{t $lang "Import from link"}}{{end}}</h1>

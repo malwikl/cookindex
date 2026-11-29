@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"archive/zip"
@@ -122,7 +122,7 @@ var views = template.Must(template.New("layout").Funcs(template.FuncMap{
 	},
 }).Parse(markup + importTemplate))
 
-func main() {
+func Run() {
 	addr := flag.String("addr", "127.0.0.1:8080", "HTTP listen address")
 	path := flag.String("db", "recipes.db", "SQLite database path")
 	importPath := flag.String("import", "", "replace Mela recipes from an archive and exit")

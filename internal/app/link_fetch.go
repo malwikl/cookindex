@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -145,7 +145,7 @@ func fetchRecipeResource(ctx context.Context, link, accept string, client *http.
 	if err := validateRecipeURL(req.URL); err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "MyRecipes/1.0")
+	req.Header.Set("User-Agent", "CookIndex/1.0")
 	req.Header.Set("Accept", accept)
 	resp, err := client.Do(req)
 	if err != nil {

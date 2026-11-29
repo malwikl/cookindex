@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"net/http"
@@ -60,7 +60,10 @@ var german = map[string]string{
 	"Uncategorized":             "Ohne Kategorie",
 	"Dark mode":                 "Dunkelmodus",
 	"Automatic":                 "Automatisch",
-	"My Recipes":                "Meine Rezepte",
+	"CookIndex":                 "CookIndex",
+	"Help":                      "Hilfe",
+	"Repository":                "Repository",
+	"Licenses":                  "Lizenzen",
 	"Language":                  "Sprache",
 	"Exit cooking":              "Kochmodus verlassen",
 	"Enter fullscreen":          "Vollbild öffnen",

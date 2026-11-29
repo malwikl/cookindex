@@ -1,6 +1,6 @@
 # Third-party notices
 
-My Recipes source code is available under the [MIT License](LICENSE).
+CookIndex source code is available under the [MIT License](LICENSE).
 The components below retain their upstream licenses and copyright notices.
 
 ## Assets included in the repository
@@ -23,4 +23,4 @@ The components below retain their upstream licenses and copyright notices.
 
 ## Recipe content
 
-Mela is the source of the [import and export archive format](https://mela.recipes/fileformat/). My Recipes is an independent project. The application license covers its code. Imported recipes, photos, and archives remain subject to their respective rights holders' terms.
+Mela is the source of the [import and export archive format](https://mela.recipes/fileformat/). CookIndex is an independent project. The application license covers its code. Imported recipes, photos, and archives remain subject to their respective rights holders' terms.

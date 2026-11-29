@@ -2,10 +2,11 @@
 FROM golang:1.26-trixie AS go-build
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/
-RUN CGO_ENABLED=0 go build -trimpath -o /out/cookindex ./cmd/cookindex
+ARG AUTHKIT_VERSION=latest
+RUN go get "github.com/malwikl/authkit@${AUTHKIT_VERSION}" \
+    && CGO_ENABLED=0 go build -trimpath -o /out/cookindex ./cmd/cookindex
 
 FROM python:3.13-slim-trixie AS python-build
 COPY requirements.txt requirements.lock /tmp/
@@ -21,7 +22,8 @@ RUN apt-get update \
     && install -d -o 10001 -g 10001 /data
 COPY --from=go-build /out/cookindex /usr/local/bin/cookindex
 COPY --from=python-build /opt/venv /opt/venv
-COPY LICENSE THIRD_PARTY_NOTICES.md go.mod requirements.lock /usr/share/doc/cookindex/
+COPY LICENSE THIRD_PARTY_NOTICES.md requirements.lock /usr/share/doc/cookindex/
+COPY --from=go-build /src/go.mod /usr/share/doc/cookindex/
 COPY licenses/ /usr/share/doc/cookindex/licenses/
 COPY internal/app/web/epilogue-OFL.txt /usr/share/doc/cookindex/web/
 COPY internal/app/web/pwa/BOOTSTRAP-LICENSE.txt /usr/share/doc/cookindex/web/pwa/

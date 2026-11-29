@@ -15,17 +15,18 @@ CookIndex is a self-hosted recipe collection and cooking app. Import a Mela arch
 Install Docker with Compose v2, then run from this directory:
 
 ```sh
-docker compose -f deploy/compose.dev.yml up --build -d
+docker compose -f deploy/compose.dev.yml build --no-cache
+docker compose -f deploy/compose.dev.yml up -d
 ```
 
-Open <http://127.0.0.1:8080>. If port 8080 is already in use, start with `MYRECIPES_PORT=8081 docker compose -f deploy/compose.dev.yml up --build -d` and open <http://127.0.0.1:8081>.
+Open <http://127.0.0.1:8080>. If port 8080 is already in use, start with `MYRECIPES_PORT=8081 docker compose -f deploy/compose.dev.yml up -d` and open <http://127.0.0.1:8081>.
 
-The image includes the Python dependencies for URL import. The development Compose file stores SQLite data in the named `recipes` volume at `/data/recipes.db`. `docker compose -f deploy/compose.dev.yml down` preserves the volume. Add `-v` to delete it. Back up the volume or export the collection before removing it.
+The build refreshes AuthKit from the latest Go module release. Rebuild to update an existing image. The image includes the Python dependencies for URL import. The development Compose file stores SQLite data in the named `recipes` volume at `/data/recipes.db`. `docker compose -f deploy/compose.dev.yml down` preserves the volume. Add `-v` to delete it. Back up the volume or export the collection before removing it.
 
 For Docker without Compose:
 
 ```sh
-docker build -t cookindex .
+docker buildx build --no-cache-filter go-build --load -t cookindex .
 docker run --rm -p 127.0.0.1:8080:8080 -v cookindex-data:/data cookindex
 ```
 
@@ -36,6 +37,7 @@ The service binds to localhost on the host by default. Authentication is optiona
 You need Go 1.26 or later. Python is required only for importing recipes from websites.
 
 ```sh
+go get github.com/malwikl/authkit@latest
 go run ./cmd/cookindex
 ```
 

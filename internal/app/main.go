@@ -25,7 +25,7 @@ import (
 	"time"
 
 	"github.com/gen2brain/h265/heic"
-	"github.com/malwikl/cookindex/authkit"
+	"github.com/malwikl/authkit"
 	_ "modernc.org/sqlite"
 )
 

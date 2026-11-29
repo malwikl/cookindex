@@ -181,8 +181,8 @@ func Run() {
 	provider, err := authkit.New(authkit.Config{
 		Mode: mode, DisplayName: "CookIndex", RPID: strings.TrimSpace(os.Getenv("COOKINDEX_AUTH_RP_ID")),
 		Origins: origins, BootstrapCode: os.Getenv("COOKINDEX_AUTH_BOOTSTRAP_CODE"), SecureCookies: secureCookies,
-		OIDCIssuer: os.Getenv("COOKINDEX_POCKETID_ISSUER"), OIDCClientID: os.Getenv("COOKINDEX_POCKETID_CLIENT_ID"),
-		OIDCSecret: os.Getenv("COOKINDEX_POCKETID_CLIENT_SECRET"), OIDCRedirect: os.Getenv("COOKINDEX_POCKETID_REDIRECT_URL"),
+		OIDCIssuer: os.Getenv("COOKINDEX_OPENIDCONNECT_ISSUER"), OIDCClientID: os.Getenv("COOKINDEX_OPENIDCONNECT_CLIENT_ID"),
+		OIDCSecret: os.Getenv("COOKINDEX_OPENIDCONNECT_CLIENT_SECRET"), OIDCRedirect: os.Getenv("COOKINDEX_OPENIDCONNECT_REDIRECT_URL"),
 	}, authStore)
 	if err != nil {
 		log.Fatal(err)

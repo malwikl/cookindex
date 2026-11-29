@@ -76,7 +76,7 @@ The second command also runs the Python parser tests against local HTML fixtures
 
 Authentication defaults to `none` to preserve the single-user self-hosted setup. To require accounts, configure `.env` before starting Compose. The first account is created once; subsequent accounts require an invitation made by an administrator. Authenticated users share the same recipe collection. The built-in roles are `admin` and `member`; CookIndex currently applies the same recipe permissions to both roles, while admins can invite, promote, demote, and remove users.
 
-The reusable Go library lives in the standalone [AuthKit repository](https://github.com/malwikl/authkit). It supports `none`, `passkey` (WebAuthn), and PocketID through OpenID Connect. CookIndex stores its namespaced `auth_*` tables in the existing recipes SQLite database so recipes, accounts, and invitations are backed up together. The library exposes a `Store` interface for apps with a different persistence layer, role helpers, an HTTP API, and a small customizable reference UI at `/auth`. Apps can replace that UI and continue to use the same API.
+The reusable Go library lives in the standalone [AuthKit repository](https://github.com/malwikl/authkit). It supports `none`, `passkey` (WebAuthn), and `openidconnect` (OpenID Connect). CookIndex stores its namespaced `auth_*` tables in the existing recipes SQLite database so recipes, accounts, and invitations are backed up together. The library exposes a `Store` interface for apps with a different persistence layer, role helpers, an HTTP API, and a small customizable reference UI at `/auth`. Apps can replace that UI and continue to use the same API.
 
 ### Passkey setup
 
@@ -92,24 +92,26 @@ COOKINDEX_AUTH_SECURE_COOKIES=true
 
 Generate the setup code with `openssl rand -base64 32`, share it only with the first administrator, then remove it from `.env` after the initial account is created and restart the app. Passkeys require HTTPS (localhost is accepted for local development) and a matching relying-party hostname. Use the exact browser origin, including scheme and port, in `COOKINDEX_AUTH_ORIGINS`. Separate multiple origins with commas. A passkey can be added in a compatible browser when registering; keep a recovery path to the server's data backup because losing every registered passkey means the account cannot sign in.
 
-### PocketID setup
+### OpenID Connect setup
 
-Create an OIDC client in PocketID and set its redirect URI to `https://cookindex.example.org/auth/pocketid/callback`. Then configure:
+Create an OIDC client with your identity provider, such as Pocket ID, and set its redirect URI to `https://cookindex.example.org/auth/openidconnect/callback`. Then configure:
 
 ```dotenv
-COOKINDEX_AUTH_MODE=pocketid
+COOKINDEX_AUTH_MODE=openidconnect
 COOKINDEX_AUTH_BOOTSTRAP_CODE=<long-random-one-time-setup-code>
 COOKINDEX_AUTH_ORIGINS=https://cookindex.example.org
 COOKINDEX_AUTH_SECURE_COOKIES=true
-COOKINDEX_POCKETID_ISSUER=https://id.example.org
-COOKINDEX_POCKETID_CLIENT_ID=<client-id>
-COOKINDEX_POCKETID_CLIENT_SECRET=<client-secret>
-COOKINDEX_POCKETID_REDIRECT_URL=https://cookindex.example.org/auth/pocketid/callback
+COOKINDEX_OPENIDCONNECT_ISSUER=https://id.example.org
+COOKINDEX_OPENIDCONNECT_CLIENT_ID=<client-id>
+COOKINDEX_OPENIDCONNECT_CLIENT_SECRET=<client-secret>
+COOKINDEX_OPENIDCONNECT_REDIRECT_URL=https://cookindex.example.org/auth/openidconnect/callback
 ```
 
-The first user must provide the bootstrap code. Existing users sign in through PocketID; new users need an invitation code. Keep the OIDC client secret private. Auth mode changes do not automatically link identities between passkeys and PocketID; back up the database before switching modes.
+The first user must provide the bootstrap code. Existing users sign in through the configured identity provider; new users need an invitation code. Keep the OIDC client secret private. Auth mode changes do not automatically link identities between passkeys and OpenID Connect; back up the database before switching modes.
 
 In either mode, open the app URL and follow the first-user setup. Administrators can create invitations at `/auth`; send the generated invitation URL to each user. Authentication endpoints and application pages are HTTPS-only in practice because passkeys require a secure context and session cookies should be secure. In authenticated mode CookIndex disables service-worker offline caching to avoid retaining signed-in recipe pages on shared devices.
+
+For an existing Pocket ID deployment, update the mode and environment variables to the values above and register the new callback URL with Pocket ID before upgrading. Keep the same issuer to preserve linked accounts.
 
 ### Reusing authkit in other repositories
 

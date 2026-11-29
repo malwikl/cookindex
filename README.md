@@ -76,7 +76,7 @@ The second command also runs the Python parser tests against local HTML fixtures
 
 Authentication defaults to `none` to preserve the single-user self-hosted setup. To require accounts, configure `.env` before starting Compose. The first account is created once; subsequent accounts require an invitation made by an administrator. Authenticated users share the same recipe collection. The built-in roles are `admin` and `member`; CookIndex currently applies the same recipe permissions to both roles, while admins can invite, promote, demote, and remove users.
 
-The reusable Go library lives in [`authkit/`](authkit/). It supports `none`, `passkey` (WebAuthn), and PocketID through OpenID Connect. CookIndex stores its namespaced `auth_*` tables in the existing recipes SQLite database so recipes, accounts, and invitations are backed up together. The library exposes a `Store` interface for apps with a different persistence layer, role helpers, an HTTP API, and a small customizable reference UI at `/auth`. Apps can replace that UI and continue to use the same API.
+The reusable Go library lives in the standalone [AuthKit repository](https://github.com/malwikl/authkit). It supports `none`, `passkey` (WebAuthn), and PocketID through OpenID Connect. CookIndex stores its namespaced `auth_*` tables in the existing recipes SQLite database so recipes, accounts, and invitations are backed up together. The library exposes a `Store` interface for apps with a different persistence layer, role helpers, an HTTP API, and a small customizable reference UI at `/auth`. Apps can replace that UI and continue to use the same API.
 
 ### Passkey setup
 
@@ -113,7 +113,7 @@ In either mode, open the app URL and follow the first-user setup. Administrators
 
 ### Reusing authkit in other repositories
 
-See [`authkit/README.md`](authkit/README.md) for the module boundary, a staged adoption plan for Pushie, versioning, and guidance on keeping application-specific permissions local.
+See the [AuthKit documentation](https://github.com/malwikl/authkit) for installation, storage adapters, and application integration.
 
 ## License and attribution
 

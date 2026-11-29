@@ -1,0 +1,16 @@
+**
+!Dockerfile
+!go.mod
+!go.sum
+!*.go
+*_test.go
+!recipe_scraper.py
+!requirements.txt
+!requirements.lock
+!web/
+!web/**
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+!licenses/
+!licenses/**
+**/.DS_Store

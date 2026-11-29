@@ -1,0 +1,249 @@
+package main
+
+import (
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+var german = map[string]string{
+	"Use Up and Down to scroll the focused panel.": "Mit Pfeil hoch und runter im fokussierten Feld scrollen.",
+	"Text size":                    "Schriftgröße",
+	"Settings":                     "Einstellungen",
+	"Group by category":            "Nach Kategorien gruppieren",
+	"Collection view":              "Sammlungsansicht",
+	"All":                          "Alle",
+	"Grouped":                      "Gruppiert",
+	"Offline":                      "Offline",
+	"Delete recipe":                "Rezept löschen",
+	"Confirm deletion":             "Löschen bestätigen",
+	"Permanently delete %s?":       "%s endgültig löschen?",
+	"Could not delete the recipe.": "Das Rezept konnte nicht gelöscht werden.",
+	"Replace photo %d":             "Foto %d ersetzen",
+	"Add recipe photo":             "Rezeptfoto hinzufügen",
+	"Added":                        "Hinzugefügt am",
+	"Categories and settings":      "Kategorien und Einstellungen",
+	"Recipe actions":               "Rezeptaktionen",
+	"Offline recipes":              "Offline-Rezepte",
+	"Install app":                  "App installieren",
+	"Clear offline copies":         "Offline-Kopien löschen",
+	"Stop":                         "Stoppen",
+	"Stop alarm":                   "Alarm stoppen",
+	"Timer":                        "Timer",
+	"Set timer for %s":             "Timer für %s einstellen",
+	"Timer finished":               "Timer abgelaufen",
+	"Hours":                        "Stunden",
+	"Minutes":                      "Minuten",
+	"Seconds":                      "Sekunden",
+	"Start":                        "Starten",
+	"Cancel":                       "Abbrechen",
+	"Dismiss":                      "Schließen",
+	"Browse your recipes, adjust quantities, and cook step by step.": "Rezepte durchsuchen, Mengen anpassen und Schritt für Schritt kochen.",
+	"Batch size": "Rezeptmenge",
+	"Recipe shortcuts: Up and Down to switch recipes, Enter to open, Escape to close.": "Tastatur: Mit Pfeil hoch und runter das Rezept wechseln, mit Eingabe öffnen, mit Escape schließen.",
+	"Show categories":           "Kategorien anzeigen",
+	"Hide categories":           "Kategorien ausblenden",
+	"Categories":                "Kategorien",
+	"Recent":                    "Neueste",
+	"Show flat list":            "Als Liste anzeigen",
+	"Close recipe":              "Rezept schließen",
+	"Adapt recipe":              "Rezept anpassen",
+	"Ingredient multiplier":     "Zutatenfaktor",
+	"Units":                     "Einheiten",
+	"Original":                  "Original",
+	"Metric":                    "Metrisch",
+	"US customary":              "US-Maße",
+	"Apply":                     "Anwenden",
+	"Source":                    "Quelle",
+	"Uncategorized":             "Ohne Kategorie",
+	"Dark mode":                 "Dunkelmodus",
+	"Automatic":                 "Automatisch",
+	"My Recipes":                "Meine Rezepte",
+	"Language":                  "Sprache",
+	"Exit cooking":              "Kochmodus verlassen",
+	"Enter fullscreen":          "Vollbild öffnen",
+	"Exit fullscreen":           "Vollbild verlassen",
+	"Fullscreen unavailable":    "Vollbild nicht verfügbar",
+	"Ingredients":               "Zutaten",
+	"No ingredients listed.":    "Keine Zutaten angegeben.",
+	"Instructions":              "Zubereitung",
+	"No instructions listed.":   "Keine Zubereitungsschritte angegeben.",
+	"Previous":                  "Zurück",
+	"Next":                      "Weiter",
+	"Step {current} of {total}": "Schritt {current} von {total}",
+	"Import archive":            "Archiv importieren",
+	"Mela archive":              "Mela-Archiv",
+	"Importing replaces Mela recipes and their photos. Your own recipes and recipes imported from links are kept.": "Der Import ersetzt Mela-Rezepte und ihre Fotos. Eigene und über Links importierte Rezepte bleiben erhalten.",
+	"Replace Mela recipes":         "Mela-Rezepte ersetzen",
+	"Imported %s recipes.":         "%s Rezepte importiert.",
+	"Recipe collection":            "Rezeptsammlung",
+	"Search recipes":               "Rezepte suchen",
+	"Title, ingredient, category…": "Titel, Zutat, Kategorie …",
+	"Search":                       "Suchen",
+	"Category":                     "Kategorie",
+	"All categories":               "Alle Kategorien",
+	"Collection":                   "Sammlung",
+	"All recipes":                  "Alle Rezepte",
+	"Favorites":                    "Favoriten",
+	"Favorite":                     "Favorit",
+	"Want to cook":                 "Möchte ich kochen",
+	"Clear filters":                "Filter zurücksetzen",
+	"%d recipes":                   "%d Rezepte",
+	"1 recipe":                     "1 Rezept",
+	"No recipes found.":            "Keine Rezepte gefunden.",
+	"Try a different search or clear the filters.":                  "Ändere deine Suche oder setze die Filter zurück.",
+	"Import a recipe from a link or a Mela archive to get started.": "Importiere ein Rezept über einen Link oder wähle ein Mela-Archiv.",
+	"All results":                          "Zurück zur Sammlung",
+	"Recipe photos":                        "Rezeptfotos",
+	"photo %d":                             "Foto %d",
+	"Start cooking":                        "Kochmodus starten",
+	"Yield":                                "Menge",
+	"Prep":                                 "Vorbereitung",
+	"Cook":                                 "Garzeit",
+	"Total":                                "Gesamtzeit",
+	"Notes":                                "Notizen",
+	"Nutrition":                            "Nährwerte",
+	"Original recipe":                      "Originalrezept",
+	"Added %s":                             "Hinzugefügt am %s",
+	"Could not read the recipe collection": "Die Rezeptsammlung konnte nicht geladen werden",
+	"Recipe not found":                     "Rezept nicht gefunden",
+	"Could not read the photo":             "Das Foto konnte nicht geladen werden",
+	"Could not read the upload. Choose a Mela archive under 512 MiB.": "Der Upload konnte nicht gelesen werden. Wähle ein Mela-Archiv unter 512 MiB.",
+	"Choose a .melarecipes archive first.":                            "Wähle zuerst ein .melarecipes-Archiv.",
+	"Import failed. Check the archive and try again.":                 "Der Import ist fehlgeschlagen. Prüfe das Archiv und versuche es erneut.",
+	"Import from link":                 "Über Link importieren",
+	"Recipe website URL":               "URL der Rezeptseite",
+	"Review recipe":                    "Rezept prüfen",
+	"Recipe title":                     "Rezepttitel",
+	"Description":                      "Beschreibung",
+	"One ingredient or step per line.": "Eine Zutat oder ein Schritt pro Zeile.",
+	"Read recipe":                      "Rezept laden",
+	"Save recipe":                      "Rezept speichern",
+	publicLinkMessage:                  "Gib einen öffentlichen Rezeptlink mit HTTP oder HTTPS ein.",
+	unreadableMessage:                  "Die Webseite konnte nicht geladen werden. Prüfe den Link oder versuche es mit einer anderen Rezeptseite.",
+	missingRecipeMessage:               "Auf dieser Seite wurde kein Rezept gefunden.",
+	missingPythonMessage:               "Der Linkimport benötigt Python und recipe-scrapers. Siehe die Installationsanleitung.",
+	requiredRecipeMessage:              "Gib einen Titel, mindestens eine Zutat und mindestens einen Zubereitungsschritt ein.",
+	invalidDraftMessage:                "Dieser Entwurf ist nicht mehr verfügbar. Importiere den Link erneut.",
+	saveRecipeMessage:                  "Das Rezept konnte nicht gespeichert werden. Versuche es erneut.",
+	"Edit recipe":                      "Rezept bearbeiten",
+	"Export recipe":                    "Rezept exportieren",
+	"Export all recipes":               "Alle Rezepte exportieren",
+	"Could not export recipes.":        "Die Rezepte konnten nicht exportiert werden.",
+	"Enter a recipe title.":            "Gib einen Rezepttitel ein.",
+	"The recipe changed while saving. Reopen the editor and try again.": "Das Rezept wurde während des Speicherns geändert. Öffne den Editor erneut und versuche es noch einmal.",
+	"One category per line.": "Eine Kategorie pro Zeile.",
+	"Start a group heading with ##, or put the cursor on the line and use Toggle group heading.": "Beginne eine Gruppenüberschrift mit ## oder setze den Cursor in die Zeile und wähle Gruppenüberschrift umschalten.",
+	"Toggle group heading": "Gruppenüberschrift umschalten",
+	"Recipe photo":         "Rezeptfoto",
+	"Recipe photo preview": "Vorschau des Rezeptfotos",
+	"Choose a JPEG, PNG, GIF, or WebP image up to 4 MiB, or drop it here.": "Wähle ein JPEG-, PNG-, GIF- oder WebP-Bild bis 4 MiB oder ziehe es hierher.",
+	"Skip website photo": "Webseitenfoto weglassen",
+	invalidPhotoMessage:  "Wähle ein JPEG-, PNG-, GIF- oder WebP-Bild bis 4 MiB.",
+	expiredPhotoMessage:  "Die Bildvorschau ist abgelaufen. Lade ein Bild hoch oder speichere das Rezept ohne Foto.",
+}
+
+func translate(lang, message string) string {
+	if lang == "de" && german[message] != "" {
+		return german[message]
+	}
+	return message
+}
+
+func preference(r *http.Request, name string, values ...string) string {
+	if cookie, err := r.Cookie(name); err == nil {
+		for _, value := range values {
+			if cookie.Value == value {
+				return value
+			}
+		}
+	}
+	return "auto"
+}
+
+func browserLanguage(header string) string {
+	selected, best := "en", 0.0
+	for _, item := range strings.Split(header, ",") {
+		tag, params, _ := strings.Cut(strings.TrimSpace(item), ";")
+		base, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(tag)), "-")
+		if base != "en" && base != "de" {
+			continue
+		}
+		quality := 1.0
+		if key, value, ok := strings.Cut(strings.TrimSpace(params), "="); ok && strings.TrimSpace(key) == "q" {
+			number, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+			if err != nil || number > 1 {
+				continue
+			}
+			quality = number
+		}
+		if quality > best {
+			selected, best = base, quality
+		}
+	}
+	return selected
+}
+
+func language(r *http.Request) string {
+	if choice := preference(r, "language", "de", "en"); choice != "auto" {
+		return choice
+	}
+	return browserLanguage(r.Header.Get("Accept-Language"))
+}
+
+func settings(w http.ResponseWriter, r *http.Request, p *page) {
+	p.Lang = language(r)
+	p.LanguageChoice = preference(r, "language", "de", "en")
+	p.Theme = preference(r, "theme", "light", "dark")
+	w.Header().Set("Content-Language", p.Lang)
+	w.Header().Add("Vary", "Accept-Language")
+	w.Header().Add("Vary", "Cookie")
+}
+
+func applyPreferences(w http.ResponseWriter, r *http.Request) bool {
+	q := r.URL.Query()
+	changed := false
+	for _, entry := range []struct {
+		param, cookie string
+		values        []string
+		reset         string
+	}{
+		{"theme", "theme", []string{"auto", "light", "dark"}, "auto"},
+		{"lang", "language", []string{"auto", "de", "en"}, "auto"},
+		{"grouping", "grouping", []string{"on", "off"}, "off"},
+	} {
+		value := q.Get(entry.param)
+		if !slices.Contains(entry.values, value) {
+			continue
+		}
+		age := 365 * 24 * 60 * 60
+		if value == entry.reset {
+			age = -1
+		}
+		http.SetCookie(w, &http.Cookie{
+			Name: entry.cookie, Value: value, Path: "/", MaxAge: age,
+			HttpOnly: true, SameSite: http.SameSiteLaxMode,
+		})
+		q.Del(entry.param)
+		if entry.param == "grouping" {
+			q.Del("group")
+		}
+		changed = true
+	}
+	if !changed {
+		return false
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	http.Redirect(w, r, urlWithQuery(r.URL.EscapedPath(), q), http.StatusSeeOther)
+	return true
+}
+
+func addedDate(lang string, date float64) string {
+	value := time.Unix(978307200+int64(date), 0).UTC()
+	if lang == "de" {
+		return value.Format("02.01.2006")
+	}
+	return value.Format("2 Jan 2006")
+}

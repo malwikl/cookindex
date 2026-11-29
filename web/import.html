@@ -1,0 +1,86 @@
+{{define "link-import"}}
+{{$lang := .Lang}}
+<header class="top"><a class="brand" href="/">{{t $lang "My Recipes"}}</a>{{template "timer" .}}</header>
+<main class="link-import">
+  {{with .LinkImport}}
+  <h1>{{if .ConfirmDelete}}{{t $lang "Delete recipe"}}{{else if .Key}}{{t $lang "Edit recipe"}}{{else if .Token}}{{t $lang "Review recipe"}}{{else}}{{t $lang "Import from link"}}{{end}}</h1>
+  {{with .Message}}<p class="link-import-error" role="alert">{{.}}</p>{{end}}
+  {{if .ConfirmDelete}}
+  <p>{{printf (t $lang "Permanently delete %s?") .Recipe.Title}}</p>
+  <form method="post" action="/recipes/{{.Key}}/delete">
+    <div class="actions">
+      <button class="primary" aria-label="{{t $lang "Confirm deletion"}}" title="{{t $lang "Confirm deletion"}}">{{template "action-icon" "trash"}}</button>
+      <a class="button" href="/recipes/{{.Key}}/edit" aria-label="{{t $lang "Cancel"}}" title="{{t $lang "Cancel"}}">{{template "action-icon" "close"}}</a>
+    </div>
+  </form>
+  {{else if or .Token .Key}}
+  {{$key := .Key}}
+  {{if and .Token .Recipe.Link}}<p class="link-import-source">{{t $lang "Source"}} <a href="{{.Recipe.Link}}" target="_blank" rel="noopener noreferrer">{{.Recipe.Link}}</a></p>{{end}}
+  <form method="post" {{if $key}}action="/recipes/{{$key}}/edit"{{else}}action="/import/link/save"{{end}} enctype="multipart/form-data">
+    {{if .Token}}<input type="hidden" name="draft" value="{{.Token}}">{{end}}
+    {{with .Recipe}}
+    {{$recipeLang := .Language}}
+    <label>{{t $lang "Recipe title"}}<input name="title" type="text" required value="{{.Title}}" {{with $recipeLang}}lang="{{.}}"{{end}}></label>
+    <label>{{t $lang "Description"}}<textarea class="form-control" name="description" rows="3" {{with $recipeLang}}lang="{{.}}"{{end}}>{{.Text}}</textarea></label>
+    <p id="recipe-lines" class="muted">{{t $lang "One ingredient or step per line."}} {{t $lang "Start a group heading with ##, or put the cursor on the line and use Toggle group heading."}}</p>
+    <div class="recipe-editor-group">
+      <label>{{t $lang "Ingredients"}}<textarea class="form-control" id="editor-ingredients" name="ingredients" rows="6" {{if not $key}}required{{end}} aria-describedby="recipe-lines" {{with $recipeLang}}lang="{{.}}"{{end}}>{{.Ingredients}}</textarea></label>
+      <button type="button" class="group-toggle" data-group-field="editor-ingredients" hidden aria-label="{{t $lang "Toggle group heading"}}" title="{{t $lang "Toggle group heading"}}">{{template "action-icon" "heading"}}</button>
+    </div>
+    <div class="recipe-editor-group">
+      <label>{{t $lang "Instructions"}}<textarea class="form-control" id="editor-instructions" name="instructions" rows="8" {{if not $key}}required{{end}} aria-describedby="recipe-lines" {{with $recipeLang}}lang="{{.}}"{{end}}>{{.Instructions}}</textarea></label>
+      <button type="button" class="group-toggle" data-group-field="editor-instructions" hidden aria-label="{{t $lang "Toggle group heading"}}" title="{{t $lang "Toggle group heading"}}">{{template "action-icon" "heading"}}</button>
+    </div>
+    <label>{{t $lang "Yield"}}<input name="yield" type="text" value="{{.Yield}}" {{with $recipeLang}}lang="{{.}}"{{end}}></label>
+    <div class="link-import-times">
+      <label>{{t $lang "Prep"}}<input name="prep" type="text" value="{{.PrepTime}}"></label>
+      <label>{{t $lang "Cook"}}<input name="cook" type="text" value="{{.CookTime}}"></label>
+      <label>{{t $lang "Total"}}<input name="total" type="text" value="{{.TotalTime}}"></label>
+    </div>
+    {{if $key}}
+    <label>{{t $lang "Source"}}<input name="source" type="text" value="{{.Link}}"></label>
+    <label>{{t $lang "Notes"}}<textarea class="form-control" name="notes" rows="3">{{.Notes}}</textarea></label>
+    <label>{{t $lang "Nutrition"}}<textarea class="form-control" name="nutrition" rows="3">{{.Nutrition}}</textarea></label>
+    <label>{{t $lang "Categories"}}<textarea class="form-control" name="categories" rows="3" aria-describedby="category-lines">{{categoryLines .Categories}}</textarea></label>
+    <p id="category-lines" class="muted">{{t $lang "One category per line."}}</p>
+    <div class="editor-flags">
+      <label><input name="favorite" type="checkbox" {{if .Favorite}}checked{{end}}> {{t $lang "Favorite"}}</label>
+      <label><input name="want" type="checkbox" {{if .WantToCook}}checked{{end}}> {{t $lang "Want to cook"}}</label>
+    </div>
+    {{end}}
+    {{end}}
+    {{if .Token}}{{template "import-photo" (editorPhoto . $lang)}}{{end}}
+    {{range .PhotoPositions}}
+    <div class="photo-editor">
+      <img class="draft-image" alt="{{t $lang "Recipe photo preview"}}" {{if $.LinkImport.PhotoCount}}src="/photos/{{$key}}/{{.}}" loading="lazy"{{else}}hidden{{end}}>
+      <label class="photo-drop">
+        <span>{{if $.LinkImport.PhotoCount}}{{printf (t $lang "Replace photo %d") .}}{{else}}{{t $lang "Add recipe photo"}}{{end}}</span>
+        <input type="file" name="photo-{{.}}" accept="image/jpeg,image/png,image/gif,image/webp">
+        <small>{{t $lang "Choose a JPEG, PNG, GIF, or WebP image up to 4 MiB, or drop it here."}}</small>
+      </label>
+    </div>
+    {{end}}
+    <div class="actions"><button class="primary" aria-label="{{t $lang "Save recipe"}}" title="{{t $lang "Save recipe"}}">{{template "action-icon" "check"}}</button><a class="button" href="{{if $key}}/recipes/{{$key}}{{else}}/{{end}}" aria-label="{{t $lang "Cancel"}}" title="{{t $lang "Cancel"}}">{{template "action-icon" "close"}}</a>{{if .CanDelete}}<a class="button" href="/recipes/{{$key}}/delete" aria-label="{{t $lang "Delete recipe"}}" title="{{t $lang "Delete recipe"}}">{{template "action-icon" "trash"}}</a>{{end}}</div>
+  </form>
+  {{else}}
+  <form method="post" action="/import/link">
+    <label>{{t $lang "Recipe website URL"}}<input type="url" name="link" required maxlength="4096" value="{{.Link}}"></label>
+    <div class="actions"><button class="primary" aria-label="{{t $lang "Read recipe"}}" title="{{t $lang "Read recipe"}}">{{template "action-icon" "search"}}</button><a class="button" href="/" aria-label="{{t $lang "Cancel"}}" title="{{t $lang "Cancel"}}">{{template "action-icon" "close"}}</a></div>
+  </form>
+  {{end}}
+  {{end}}
+</main>
+{{end}}
+
+
+{{define "import-photo"}}
+<div class="photo-editor">
+  <img class="draft-image" alt="{{t .Lang "Recipe photo preview"}}" {{with .URL}}src="{{.}}"{{end}} {{if or .Omit (not .URL)}}hidden{{end}}>
+  <label class="photo-drop">
+    <span>{{t .Lang "Recipe photo"}}</span>
+    <input type="file" name="photo" accept="image/jpeg,image/png,image/gif,image/webp">
+    <small>{{t .Lang "Choose a JPEG, PNG, GIF, or WebP image up to 4 MiB, or drop it here."}}</small>
+  </label>
+  {{if .Found}}<label class="photo-option"><input name="omit_photo" type="checkbox" {{if .Omit}}checked{{end}}> {{t .Lang "Skip website photo"}}</label>{{end}}
+</div>
+{{end}}

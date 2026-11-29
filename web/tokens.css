@@ -1,0 +1,28 @@
+@font-face {
+  font-family: Epilogue;
+  src: url("/epilogue.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --paper: light-dark(#fafaf8, #141716);
+  --surface: light-dark(#ffffff, #1c201f);
+  --well: light-dark(#f0f2ee, #202724);
+  --ink: light-dark(#181d1b, #eff2ed);
+  --muted: light-dark(#515b56, #b7c3bb);
+  --line: light-dark(#d4dcd5, #3f4c45);
+  --strong-rule: light-dark(#485650, #798e83);
+  --accent: light-dark(#00655d, #9be2ce);
+  --wash: light-dark(#d8eee7, #263d35);
+  --primary-text: light-dark(#fff, #10251d);
+  --primary-hover: light-dark(#005148, #b9f2e2);
+  --error-background: light-dark(#fbe8e4, #432824);
+  --error-text: light-dark(#842d22, #ffc4b8);
+  --focus: var(--accent);
+  --font-body: Epilogue, system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --radius: .55rem;
+}

@@ -70,8 +70,72 @@ go test ./...
 RECIPE_SCRAPERS_PYTHON="$PWD/.venv/bin/python" go test ./...
 ```
 
-The second command also runs the Python parser tests against local HTML fixtures. The optional live import test requires `MYRECIPES_SMOKE_URL`. The project keeps The executable entry point is in `cmd/cookindex/`. Application code, embedded browser assets, the recipe scraper, and local HTML fixtures live in `internal/app/`. Local SQLite files, recipe archives, binaries, and virtual environments are ignored by Git.
+The second command also runs the Python parser tests against local HTML fixtures. The optional live import test requires `MYRECIPES_SMOKE_URL`. The executable entry point is in `cmd/cookindex/`. Application code, embedded browser assets, the recipe scraper, and local HTML fixtures live in `internal/app/`. Local SQLite files, recipe archives, binaries, and virtual environments are ignored by Git.
 
 ## License and attribution
 
 CookIndex source code is available under the [MIT License](LICENSE). For Bootstrap, Epilogue, the Go and Python dependencies, and the Mela format attribution, see [Third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Install from GitHub Container Registry
+
+The production Compose file uses the published image and does not build from source. Download [compose.production.yaml](compose.production.yaml) and [.env.example](.env.example) into a directory on the server. Rename `.env.example` to `.env`, then run:
+
+```sh
+docker compose -f compose.production.yaml up -d
+```
+
+The image is served from `ghcr.io/malwikl/cookindex`. After the first image is published, a maintainer must set its GitHub Packages visibility to **Public** so users can pull it without signing in. Users do not need a source checkout.
+
+CookIndex listens on port 8080 inside the container. Set `COOKINDEX_PORT` in `.env` to change the host port. SQLite and uploaded photos persist in the `cookindex-data` Docker volume. The Compose health check requests the home page. The container runs as an unprivileged user.
+
+Set `COOKINDEX_VERSION=1.2.0` in `.env` to pin a release. Version tags omit the `v` prefix. Pre-release tags such as `2.0.0-beta.1` are also available after publication.
+
+### Update and rollback
+
+Update to the newest stable image:
+
+```sh
+docker compose -f compose.production.yaml pull
+docker compose -f compose.production.yaml up -d
+```
+
+To pin or roll back, set `COOKINDEX_VERSION` to a published version, then run those same commands. SQLite remains in the named `cookindex-data` volume across image updates. Current releases do not migrate stored data. Back up the volume before updating. Future data migrations will be documented in release notes.
+
+The production Compose file is available at [compose.production.yaml](https://raw.githubusercontent.com/malwikl/cookindex/main/compose.production.yaml).
+
+### Release management
+
+Regular commits, pushes, merges, pull requests, and Git tag creation never publish images. Only publishing a GitHub Release or manually starting **Publish Docker image** in the Actions tab publishes an image. Manual runs require an existing semantic version tag. They leave `latest` unchanged unless the maintainer explicitly opts in.
+
+Create a stable release from the intended source commit:
+
+```sh
+git checkout main
+git pull --ff-only
+git tag -a v1.2.0 -m "CookIndex v1.2.0"
+git push origin v1.2.0
+gh release create v1.2.0 --generate-notes
+```
+
+Create a pre-release:
+
+```sh
+git tag -a v1.3.0-beta.1 -m "CookIndex v1.3.0-beta.1"
+git push origin v1.3.0-beta.1
+gh release create v1.3.0-beta.1 --prerelease --generate-notes
+```
+
+Prepare a draft, then publish it when ready:
+
+```sh
+git tag -a v1.3.0 -m "CookIndex v1.3.0"
+git push origin v1.3.0
+gh release create v1.3.0 --draft --generate-notes
+gh release edit v1.3.0 --draft=false
+```
+
+Create each tag from the commit intended for that release. The workflow checks the release tag and builds that exact commit. Only the newest published stable release can update `latest`. Pre-releases never update `latest`. Existing version images cannot be overwritten unless a maintainer manually selects the rebuild override. A rebuild moves `latest` only if explicitly selected and the release remains the newest stable version.
+
+For a manual build, open **Actions → Publish Docker image → Run workflow**, enter an existing tag such as `v1.2.0`, and choose whether to rebuild its image. After the first image is published, open its GitHub package page, choose **Package settings**, and set visibility to **Public**.
+
+The workflow runs on standard GitHub-hosted Linux runners, tests the app and recipe scraper, cross-compiles AMD64 and ARM64 Linux binaries, builds and smoke-tests the image, then publishes a multi-platform manifest. Failed tests stop publication. Old image versions are retained. GitHub currently provides free standard runner usage for public repositories and lists public Container Registry packages as free. For private repositories, included minutes and artifact storage vary by plan. GitHub Free currently lists 2,000 Actions minutes and 500 MB of artifact storage. Review current [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) and [Packages billing](https://docs.github.com/en/billing/concepts/product-billing/github-packages) before making the repository private. No additional services are used.

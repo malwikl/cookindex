@@ -8,13 +8,9 @@ COPY internal/ internal/
 RUN CGO_ENABLED=0 go build -trimpath -o /out/cookindex ./cmd/cookindex
 
 FROM python:3.13-slim-trixie AS python-build
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc libc6-dev libxml2-dev libxslt1-dev zlib1g-dev \
-    && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt requirements.lock /tmp/
-# Link lxml to Debian's XML libraries instead of bundling the libraries from a wheel.
 RUN python -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir --no-binary=lxml \
+    && /opt/venv/bin/pip install --no-cache-dir \
         -r /tmp/requirements.txt -c /tmp/requirements.lock \
     && /opt/venv/bin/pip check
 

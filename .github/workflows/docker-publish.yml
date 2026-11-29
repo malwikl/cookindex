@@ -1,0 +1,243 @@
+name: Publish Docker image
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing semantic version tag, including the v prefix
+        required: true
+        type: string
+      rebuild_existing:
+        description: Allow replacing an image already published with this version
+        required: true
+        default: false
+        type: boolean
+      update_latest:
+        description: Move latest when this is the newest published stable release
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cookindex-image-publish
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      rebuild_existing: ${{ steps.version.outputs.rebuild_existing }}
+      update_latest: ${{ steps.version.outputs.update_latest }}
+      source_sha: ${{ steps.version.outputs.source_sha }}
+    steps:
+      - name: Validate publication version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_REBUILD: ${{ inputs.rebuild_existing }}
+          INPUT_UPDATE_LATEST: ${{ inputs.update_latest }}
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == release ]]; then
+            version="$RELEASE_TAG"
+            rebuild=false
+            update_latest=true
+          else
+            version="$INPUT_VERSION"
+            rebuild="$INPUT_REBUILD"
+            update_latest="$INPUT_UPDATE_LATEST"
+          fi
+
+          if [[ ! "$version" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?$ ]]; then
+            echo "Version must use vMAJOR.MINOR.PATCH with an optional -alpha.N, -beta.N, or -rc.N suffix." >&2
+            exit 1
+          fi
+          if [[ "$EVENT_NAME" == release && "$RELEASE_PRERELEASE" == false && "$version" == *-* ]]; then
+            echo "A stable GitHub release cannot use a prerelease version tag." >&2
+            exit 1
+          fi
+          if [[ "$EVENT_NAME" == release && "$RELEASE_PRERELEASE" == true && "$version" != *-* ]]; then
+            echo "A GitHub prerelease must use a prerelease version tag." >&2
+            exit 1
+          fi
+          if [[ "$EVENT_NAME" == workflow_dispatch && "$update_latest" == true && "$version" == *-* ]]; then
+            echo "A prerelease cannot update latest." >&2
+            exit 1
+          fi
+
+          source_sha="$(git ls-remote "https://github.com/$REPOSITORY.git" "refs/tags/$version" "refs/tags/$version^{}" |
+            awk -v tag="refs/tags/$version" '$2 == tag "^{}" {peeled=$1} $2 == tag {direct=$1} END {if (peeled) print peeled; else if (direct) print direct}')"
+          if [[ -z "$source_sha" ]]; then
+            echo "The exact semantic version tag must already exist in this repository." >&2
+            exit 1
+          fi
+          if [[ "$EVENT_NAME" == release && "$GITHUB_SHA" != "$source_sha" ]]; then
+            echo "Release event commit does not match the selected version tag." >&2
+            exit 1
+          fi
+
+          echo "version=${version#v}" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+          echo "rebuild_existing=$rebuild" >> "$GITHUB_OUTPUT"
+          echo "update_latest=$update_latest" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: validate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.source_sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - name: Install pinned Python dependencies
+        run: python -m pip install -r requirements.txt -c requirements.lock
+      - name: Test Go application
+        env:
+          RECIPE_SCRAPERS_PYTHON: python
+        run: go test ./...
+      - name: Cross-compile Linux targets
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o /tmp/cookindex-amd64 ./cmd/cookindex
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/cookindex-arm64 ./cmd/cookindex
+      - name: Build and smoke-test the container
+        run: |
+          docker build --tag cookindex:smoke .
+          docker run --detach --rm --name cookindex-smoke --publish 127.0.0.1:18080:8080 cookindex:smoke
+          trap 'docker stop cookindex-smoke >/dev/null 2>&1 || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:18080/ >/tmp/cookindex-smoke.html; then break; fi
+            sleep 2
+          done
+          grep -q 'CookIndex' /tmp/cookindex-smoke.html
+
+  publish:
+    needs: [validate, test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.source_sha }}
+          persist-credentials: false
+      - name: Set image name
+        id: image
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: echo "name=ghcr.io/${REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Protect existing version tags
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          REBUILD: ${{ needs.validate.outputs.rebuild_existing }}
+        run: |
+          set -euo pipefail
+          if docker buildx imagetools inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+            if [[ "$REBUILD" != true ]]; then
+              echo "Image tag $VERSION already exists. Use the explicit rebuild override to replace it." >&2
+              exit 1
+            fi
+          fi
+      - name: Determine whether latest should move
+        id: latest
+        if: needs.validate.outputs.prerelease == 'false'
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          ALLOW_UPDATE: ${{ needs.validate.outputs.update_latest }}
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo 'update=false' >> "$GITHUB_OUTPUT"
+          [[ "$ALLOW_UPDATE" == true ]] || exit 0
+
+          latest_stable="$(gh api "repos/$REPOSITORY/releases?per_page=100" --paginate --slurp --jq 'add | [.[] | select(.draft == false and .prerelease == false) | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | sort_by(sub("^v"; "") | split(".") | map(tonumber)) | last // ""')"
+          if [[ "$latest_stable" != "v$VERSION" ]]; then
+            echo "latest remains unchanged because $VERSION is not the newest stable published release ($latest_stable)."
+            exit 0
+          fi
+          if docker pull "$IMAGE:latest" >/dev/null 2>&1; then
+            current="$(docker image inspect "$IMAGE:latest" --format '{{ index .Config.Labels "org.opencontainers.image.version" }}')"
+            if [[ -n "$current" && "$(printf '%s\n' "$current" "$VERSION" | sort -V | tail -n1)" != "$VERSION" ]]; then
+              echo "latest currently points to newer version $current."
+              exit 0
+            fi
+          fi
+          echo 'update=true' >> "$GITHUB_OUTPUT"
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=raw,value=${{ needs.validate.outputs.version }}
+            type=raw,value=latest,enable=${{ steps.latest.outputs.update == 'true' }}
+          labels: |
+            org.opencontainers.image.title=CookIndex
+            org.opencontainers.image.description=Self-hosted recipe collection and cooking app
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.version=${{ needs.validate.outputs.version }}
+      - uses: docker/build-push-action@v6
+        id: build
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Publish workflow summary
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          SHA: ${{ needs.validate.outputs.source_sha }}
+          PLATFORMS: linux/amd64, linux/arm64
+          LATEST: ${{ steps.latest.outputs.update }}
+          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+        run: |
+          {
+            echo '## CookIndex container published'
+            echo
+            echo "- Image: `$IMAGE:$VERSION`"
+            if [[ "$LATEST" == true ]]; then echo "- Stable alias: `$IMAGE:latest`"; fi
+            echo "- Digest: `$DIGEST`"
+            echo "- Source commit: `$SHA`"
+            echo "- Platforms: `$PLATFORMS`"
+            echo "- Pre-release: `$PRERELEASE`"
+          } >> "$GITHUB_STEP_SUMMARY"

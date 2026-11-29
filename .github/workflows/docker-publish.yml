@@ -184,7 +184,7 @@ jobs:
           echo 'update=false' >> "$GITHUB_OUTPUT"
           [[ "$ALLOW_UPDATE" == true ]] || exit 0
 
-          latest_stable="$(gh api "repos/$REPOSITORY/releases?per_page=100" --paginate --slurp --jq 'add | [.[] | select(.draft == false and .prerelease == false) | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | sort_by(sub("^v"; "") | split(".") | map(tonumber)) | last // ""')"
+          latest_stable="$(gh api "repos/$REPOSITORY/releases?per_page=100" --paginate --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' | sort -V | tail -n1)"
           if [[ "$latest_stable" != "v$VERSION" ]]; then
             echo "latest remains unchanged because $VERSION is not the newest stable published release ($latest_stable)."
             exit 0

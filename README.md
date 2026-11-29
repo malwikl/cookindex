@@ -111,7 +111,7 @@ The first user must provide the bootstrap code. Existing users sign in through t
 
 In either mode, open the app URL and follow the first-user setup. Administrators can create invitations at `/auth`; send the generated invitation URL to each user. Authentication endpoints and application pages are HTTPS-only in practice because passkeys require a secure context and session cookies should be secure. In authenticated mode CookIndex disables service-worker offline caching to avoid retaining signed-in recipe pages on shared devices.
 
-Existing deployments can keep using `pocketid`, the `COOKINDEX_POCKETID_*` variables, and `/auth/pocketid/callback` during the transition. When switching to the new callback URL, register it with your identity provider and update the redirect environment variable together. Keep the same issuer to preserve linked accounts.
+For an existing Pocket ID deployment, update the mode and environment variables to the values above and register the new callback URL with Pocket ID before upgrading. Keep the same issuer to preserve linked accounts.
 
 ### Reusing authkit in other repositories
 

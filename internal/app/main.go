@@ -181,8 +181,8 @@ func Run() {
 	provider, err := authkit.New(authkit.Config{
 		Mode: mode, DisplayName: "CookIndex", RPID: strings.TrimSpace(os.Getenv("COOKINDEX_AUTH_RP_ID")),
 		Origins: origins, BootstrapCode: os.Getenv("COOKINDEX_AUTH_BOOTSTRAP_CODE"), SecureCookies: secureCookies,
-		OIDCIssuer: openIDConnectEnv("ISSUER"), OIDCClientID: openIDConnectEnv("CLIENT_ID"),
-		OIDCSecret: openIDConnectEnv("CLIENT_SECRET"), OIDCRedirect: openIDConnectEnv("REDIRECT_URL"),
+		OIDCIssuer: os.Getenv("COOKINDEX_OPENIDCONNECT_ISSUER"), OIDCClientID: os.Getenv("COOKINDEX_OPENIDCONNECT_CLIENT_ID"),
+		OIDCSecret: os.Getenv("COOKINDEX_OPENIDCONNECT_CLIENT_SECRET"), OIDCRedirect: os.Getenv("COOKINDEX_OPENIDCONNECT_REDIRECT_URL"),
 	}, authStore)
 	if err != nil {
 		log.Fatal(err)
@@ -265,13 +265,6 @@ func Run() {
 	server := http.Server{Addr: *addr, Handler: protection.Handler(handler), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Printf("Listening on http://%s", *addr)
 	log.Fatal(server.ListenAndServe())
-}
-
-func openIDConnectEnv(key string) string {
-	if value := os.Getenv("COOKINDEX_OPENIDCONNECT_" + key); value != "" {
-		return value
-	}
-	return os.Getenv("COOKINDEX_POCKETID_" + key)
 }
 
 func splitList(value string) []string {

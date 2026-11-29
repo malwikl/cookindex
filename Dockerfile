@@ -2,6 +2,7 @@
 FROM golang:1.26-trixie AS go-build
 WORKDIR /src
 COPY go.mod go.sum ./
+COPY authkit/ authkit/
 RUN go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/

@@ -2,6 +2,8 @@
 !Dockerfile
 !go.mod
 !go.sum
+!authkit/
+!authkit/**
 !cmd/
 !cmd/**
 !internal/

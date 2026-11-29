@@ -40,6 +40,7 @@ type linkImportPage struct {
 	Link, Message, Token, Key           string
 	PhotoID                             string
 	OmitPhoto, CanDelete, ConfirmDelete bool
+	Manual                              bool
 	PhotoCount                          int
 	PhotoPositions                      []int
 	Recipe                              recipe
@@ -47,7 +48,7 @@ type linkImportPage struct {
 
 type linkDraft struct {
 	ID, Link, Language string
-	HasPhoto           bool
+	HasPhoto, Manual   bool
 }
 
 // Sign draft identity and source so the form can keep edits without staging any database rows.
@@ -86,7 +87,8 @@ func readDraft(token string) (linkDraft, bool) {
 func scrapeRecipe(ctx context.Context, html []byte, link, charset string) (recipe, string, string) {
 	var result struct {
 		recipe
-		ImageURL string
+		ImageURL    string
+		ReelCaption bool
 	}
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
@@ -104,8 +106,13 @@ func scrapeRecipe(ctx context.Context, html []byte, link, charset string) (recip
 		}
 		return recipe{}, "", missingRecipeMessage
 	}
-	if json.Unmarshal(data, &result) != nil ||
-		(strings.TrimSpace(result.Title) == "" && strings.TrimSpace(result.Ingredients) == "" && strings.TrimSpace(result.Instructions) == "") {
+	if json.Unmarshal(data, &result) != nil {
+		return recipe{}, "", missingRecipeMessage
+	}
+	if result.ReelCaption {
+		parseRecipeCaption(&result.recipe)
+	}
+	if strings.TrimSpace(result.Title) == "" && strings.TrimSpace(result.Ingredients) == "" && strings.TrimSpace(result.Instructions) == "" {
 		return recipe{}, "", missingRecipeMessage
 	}
 	result.Language = strings.ReplaceAll(strings.TrimSpace(result.Language), "_", "-")
@@ -130,6 +137,11 @@ func (a app) linkImport(w http.ResponseWriter, r *http.Request) {
 	if !applyPreferences(w, r) {
 		renderLinkImport(w, r, linkImportPage{}, http.StatusOK)
 	}
+}
+
+func (a app) newRecipe(w http.ResponseWriter, r *http.Request) {
+	draft := linkDraft{ID: rand.Text(), Manual: true}
+	renderLinkImport(w, r, linkImportPage{Token: draft.token(), Manual: true}, http.StatusOK)
 }
 
 func (a app) linkExtract(w http.ResponseWriter, r *http.Request) {
@@ -183,11 +195,16 @@ func (a app) linkSave(w http.ResponseWriter, r *http.Request) {
 		Date: float64(time.Now().Unix() - 978307200), // Mela dates use the Apple reference epoch.
 	}
 	result.applyEdits(r.PostForm)
-	form := linkImportPage{Recipe: result, Token: token, OmitPhoto: r.PostForm.Has("omit_photo")}
+	form := linkImportPage{Recipe: result, Token: token, OmitPhoto: r.PostForm.Has("omit_photo"), Manual: draft.Manual}
 	if draft.HasPhoto {
 		form.PhotoID = draft.ID
 	}
 	key := "link-" + draft.ID
+	origin := "link"
+	if draft.Manual {
+		key = "own-" + draft.ID
+		origin = "own"
+	}
 	if a.linkAlreadySaved(r.Context(), key) {
 		http.Redirect(w, r, "/recipes/"+key, http.StatusSeeOther)
 		return
@@ -207,7 +224,7 @@ func (a app) linkSave(w http.ResponseWriter, r *http.Request) {
 		renderLinkImport(w, r, form, http.StatusUnprocessableEntity)
 		return
 	}
-	err := a.insertLinkRecipe(r.Context(), key, result, photo)
+	err := a.insertRecipe(r.Context(), key, origin, result, photo)
 	if err != nil {
 		log.Print(err)
 		form.Message = saveRecipeMessage
@@ -233,6 +250,10 @@ func (a app) linkAlreadySaved(ctx context.Context, key string) bool {
 }
 
 func (a app) insertLinkRecipe(ctx context.Context, key string, result recipe, photo []byte) error {
+	return a.insertRecipe(ctx, key, "link", result, photo)
+}
+
+func (a app) insertRecipe(ctx context.Context, key, origin string, result recipe, photo []byte) error {
 	data, err := json.Marshal(result)
 	if err != nil {
 		return err
@@ -247,7 +268,7 @@ func (a app) insertLinkRecipe(ctx context.Context, key string, result recipe, ph
 		photos = 1
 	}
 	insert, err := tx.ExecContext(ctx, `INSERT INTO recipes (key, data, photos, origin)
-		VALUES (?, ?, ?, 'link') ON CONFLICT(key) DO NOTHING`, key, data, photos)
+		VALUES (?, ?, ?, ?) ON CONFLICT(key) DO NOTHING`, key, data, photos, origin)
 	if err != nil {
 		return err
 	}

@@ -134,7 +134,7 @@ func testRecipeDB(t *testing.T, legacy bool) app {
 	if err := initializeDB(db); err != nil {
 		t.Fatal(err)
 	}
-	return app{db}
+	return app{db: db}
 }
 
 func linkForm(path string, values url.Values) *http.Request {

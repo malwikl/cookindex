@@ -1,5 +1,61 @@
 import json
+import re
 import sys
+from html.parser import HTMLParser
+from urllib.parse import urlsplit
+
+
+class ReelMetadata(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.values = {}
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "meta":
+            attrs = dict(attrs)
+            key = attrs.get("property") or attrs.get("name")
+            value = attrs.get("content")
+            if key and value and value.strip():
+                self.values.setdefault(key.lower(), value.strip())
+
+
+def reel_recipe(markup):
+    metadata = ReelMetadata()
+    metadata.feed(markup)
+    metadata.close()
+    description = metadata.values.get("og:description", "")
+    # Instagram may wrap the caption in an attribution and engagement counts.
+    wrapped = re.fullmatch(
+        r'[^\n]*\son (?:Instagram|[A-Za-z]+ \d{1,2}, \d{4}):\s*["“](.*)["”]\.?',
+        description, re.DOTALL,
+    )
+    caption = wrapped.group(1).strip() if wrapped else description
+    if not caption:
+        return {}
+
+    return {
+        "Text": caption,
+        "ImageURL": metadata.values.get("og:image", ""),
+        "ReelCaption": True,
+    }
+
+
+def write_result(data):
+    result = json.dumps(data, ensure_ascii=True)
+    if len(result) > 64 * 1024:
+        sys.exit(3)
+    sys.stdout.write(result)
+
+
+url = urlsplit(sys.argv[1])
+if url.hostname in {"instagram.com", "www.instagram.com", "m.instagram.com"} and url.path.startswith("/reel/"):
+    charset = sys.argv[2] or "utf-8"
+    try:
+        markup = sys.stdin.buffer.read().decode(charset, errors="replace")
+    except LookupError:
+        sys.exit(3)
+    write_result(reel_recipe(markup))
+    sys.exit()
 
 try:
     from bs4 import UnicodeDammit
@@ -41,7 +97,7 @@ except (RecipeScrapersExceptions, ValueError):
     sys.exit(3)
 
 language = scraper.schema.data.get("inLanguage") or field("language")
-result = json.dumps({
+write_result({
     "Title": field("title"),
     "Text": field("description"),
     "Ingredients": "\n".join(field("ingredients", [])),
@@ -52,7 +108,4 @@ result = json.dumps({
     "TotalTime": duration("total_time"),
     "Language": language if isinstance(language, str) else "",
     "ImageURL": field("image"),
-}, ensure_ascii=True)
-if len(result) > 64 * 1024:
-    sys.exit(3)
-sys.stdout.write(result)
+})

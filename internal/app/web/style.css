@@ -107,6 +107,11 @@ input[type="search"], select {
 .selected .recipe-list a[aria-current] { box-shadow: inset 3px 0 var(--accent); }
 .empty { padding-top: 1rem; }
 .empty p { margin-top: .6rem; color: var(--muted); }
+.empty-actions { display: grid; justify-items: start; gap: 1rem; margin-top: 1rem; }
+.empty-import { display: grid; justify-items: start; gap: .5rem; }
+.empty-import label { font-weight: 600; }
+.import-progress { display: grid; gap: .35rem; width: min(100%, 24rem); }
+.import-progress progress { width: 100%; accent-color: var(--accent); }
 .recipe-title { display: grid; grid-template-columns: minmax(0, 1fr) var(--recipe-close-size); align-items: start; gap: var(--recipe-title-gap); }
 .close-recipe { font-size: 1.6rem; line-height: 1; }
 .section-card { padding-block: 1.3rem; border-block-start: 1px solid var(--strong-rule); }
@@ -509,6 +514,10 @@ body[data-offline] .library.selected { grid-template-columns: minmax(0, 1fr); }
   padding: .4rem 1rem;
   background: var(--surface);
   border-block-end: 1px solid var(--line);
+  opacity: var(--sticky-progress, 0);
+  transform: translateY(var(--sticky-offset, -100%)) scale(var(--sticky-scale, .96));
+  transform-origin: top center;
+  pointer-events: none;
 }
 .recipe-sticky-bar img { flex: none; object-fit: cover; border-radius: var(--radius); }
 .recipe-sticky-title {

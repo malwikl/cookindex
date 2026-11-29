@@ -4,6 +4,65 @@
     lifecycle?.abort();
     lifecycle = new AbortController();
     const {signal} = lifecycle;
+    for (const form of document.querySelectorAll("[data-import-form]")) {
+      const progressBox = form.querySelector("[data-import-progress]");
+      const progress = progressBox.querySelector("progress");
+      const status = progressBox.querySelector("[data-import-status]");
+      const button = form.querySelector("button");
+      window.addEventListener("pageshow", (event) => {
+        if (!event.persisted) return;
+        button.disabled = false;
+        progressBox.hidden = true;
+        status.textContent = "";
+      }, {signal});
+
+      form.addEventListener("submit", (event) => {
+        if (event.defaultPrevented || button.disabled) {
+          event.preventDefault();
+          return;
+        }
+        progress.removeAttribute("value");
+        progress.hidden = false;
+        progressBox.hidden = false;
+        status.textContent = form.dataset.uploading || form.dataset.importing;
+        button.disabled = true;
+
+        // Link extraction renders its review or error page as the POST response.
+        if (!form.dataset.uploading) return;
+        event.preventDefault();
+        const request = new XMLHttpRequest();
+        const showFailure = () => {
+          button.disabled = false;
+          progress.hidden = true;
+          status.textContent = form.dataset.failed;
+        };
+        request.open("POST", form.action);
+        request.upload.addEventListener("progress", (upload) => {
+          if (!upload.lengthComputable) return;
+          progress.value = Math.round(upload.loaded / upload.total * 100);
+          if (upload.loaded < upload.total) status.textContent = form.dataset.uploading;
+        });
+        request.upload.addEventListener("load", () => {
+          progress.removeAttribute("value");
+          status.textContent = form.dataset.importing;
+        });
+        request.addEventListener("load", () => {
+          if (request.status >= 200 && request.status < 400 && request.responseURL) {
+            location.assign(request.responseURL);
+            return;
+          }
+          if (request.responseText.startsWith("<!doctype html>")) {
+            document.open();
+            document.write(request.responseText);
+            document.close();
+            return;
+          }
+          showFailure();
+        });
+        request.addEventListener("error", showFailure);
+        request.send(new FormData(form));
+      }, {signal});
+    }
     const navigation = document.querySelector(".settings");
     const options = document.querySelector(".options-menu");
     const menus = [navigation, options, ...document.querySelectorAll(".recipe-actions .adapt")].filter(Boolean);

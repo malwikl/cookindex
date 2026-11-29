@@ -3,7 +3,7 @@
 <header class="top"><a class="brand" href="/">{{t $lang "CookIndex"}}</a>{{template "timer" .}}</header>
 <main class="link-import">
   {{with .LinkImport}}
-  <h1>{{if .ConfirmDelete}}{{t $lang "Delete recipe"}}{{else if .Key}}{{t $lang "Edit recipe"}}{{else if .Token}}{{t $lang "Review recipe"}}{{else}}{{t $lang "Import from link"}}{{end}}</h1>
+  <h1>{{if .ConfirmDelete}}{{t $lang "Delete recipe"}}{{else if .Key}}{{t $lang "Edit recipe"}}{{else if .Manual}}{{t $lang "New recipe"}}{{else if .Token}}{{t $lang "Review recipe"}}{{else}}{{t $lang "Import from link"}}{{end}}</h1>
   {{with .Message}}<p class="link-import-error" role="alert">{{.}}</p>{{end}}
   {{if .ConfirmDelete}}
   <p>{{printf (t $lang "Permanently delete %s?") .Recipe.Title}}</p>
@@ -63,9 +63,14 @@
     <div class="actions"><button class="primary" aria-label="{{t $lang "Save recipe"}}" title="{{t $lang "Save recipe"}}">{{template "action-icon" "check"}}</button><a class="button" href="{{if $key}}/recipes/{{$key}}{{else}}/{{end}}" aria-label="{{t $lang "Cancel"}}" title="{{t $lang "Cancel"}}">{{template "action-icon" "close"}}</a>{{if .CanDelete}}<a class="button" href="/recipes/{{$key}}/delete" aria-label="{{t $lang "Delete recipe"}}" title="{{t $lang "Delete recipe"}}">{{template "action-icon" "trash"}}</a>{{end}}</div>
   </form>
   {{else}}
-  <form method="post" action="/import/link">
+  <form method="post" action="/import/link" data-import-form data-importing="{{t $lang "Reading recipe…"}}">
     <label>{{t $lang "Recipe website URL"}}<input type="url" name="link" required maxlength="4096" value="{{.Link}}"></label>
     <div class="actions"><button class="primary" aria-label="{{t $lang "Read recipe"}}" title="{{t $lang "Read recipe"}}">{{template "action-icon" "search"}}</button><a class="button" href="/" aria-label="{{t $lang "Cancel"}}" title="{{t $lang "Cancel"}}">{{template "action-icon" "close"}}</a></div>
+    <div class="import-progress" data-import-progress hidden>
+      <label for="link-import-progress">{{t $lang "Import progress"}}</label>
+      <progress id="link-import-progress" max="100"></progress>
+      <span role="status" data-import-status></span>
+    </div>
   </form>
   {{end}}
   {{end}}

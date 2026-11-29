@@ -10,17 +10,17 @@ CookIndex is a self-hosted recipe collection and cooking app. Import a Mela arch
 - Install the web app on supported browsers. It keeps read-only copies of the 20 most recently opened recipes for offline use.
 - Use the interface in English or German, with light and dark appearance options.
 
-## Run with Docker Compose
+## Build and run for development
 
 Install Docker with Compose v2, then run from this directory:
 
 ```sh
-docker compose up --build -d
+docker compose -f deploy/compose.dev.yml up --build -d
 ```
 
-Open <http://127.0.0.1:8080>. If port 8080 is already in use, start with `MYRECIPES_PORT=8081 docker compose up --build -d` and open <http://127.0.0.1:8081>.
+Open <http://127.0.0.1:8080>. If port 8080 is already in use, start with `MYRECIPES_PORT=8081 docker compose -f deploy/compose.dev.yml up --build -d` and open <http://127.0.0.1:8081>.
 
-The image includes the Python dependencies for URL import. Compose stores SQLite data in the named `recipes` volume at `/data/recipes.db`. `docker compose down` preserves the volume. `docker compose down -v` deletes it. Back up the volume or export the collection before removing it.
+The image includes the Python dependencies for URL import. The development Compose file stores SQLite data in the named `recipes` volume at `/data/recipes.db`. `docker compose -f deploy/compose.dev.yml down` preserves the volume. Add `-v` to delete it. Back up the volume or export the collection before removing it.
 
 For Docker without Compose:
 
@@ -29,7 +29,7 @@ docker build -t cookindex .
 docker run --rm -p 127.0.0.1:8080:8080 -v cookindex-data:/data cookindex
 ```
 
-The service binds to localhost on the host by default. It has no built-in login. For remote use, put it behind an authenticated HTTPS reverse proxy. Configure the proxy to accept request bodies up to 513 MiB if you want to import large Mela archives. Offline installation works over HTTPS or on localhost.
+The service binds to localhost on the host by default. Authentication is optional and can be configured as described below. For remote use, use HTTPS and set the authentication origin to the public URL. Configure the proxy to accept request bodies up to 513 MiB if you want to import large Mela archives. Offline installation works over HTTPS or on localhost when authentication is disabled.
 
 ## Run locally without Docker
 
@@ -72,21 +72,70 @@ RECIPE_SCRAPERS_PYTHON="$PWD/.venv/bin/python" go test ./...
 
 The second command also runs the Python parser tests against local HTML fixtures. The optional live import test requires `MYRECIPES_SMOKE_URL`. The executable entry point is in `cmd/cookindex/`. Application code, embedded browser assets, the recipe scraper, and local HTML fixtures live in `internal/app/`. Local SQLite files, recipe archives, binaries, and virtual environments are ignored by Git.
 
+## Authentication
+
+Authentication defaults to `none` to preserve the single-user self-hosted setup. To require accounts, configure `.env` before starting Compose. The first account is created once; subsequent accounts require an invitation made by an administrator. Authenticated users share the same recipe collection. The built-in roles are `admin` and `member`; CookIndex currently applies the same recipe permissions to both roles, while admins can invite, promote, demote, and remove users.
+
+The reusable Go library lives in [`authkit/`](authkit/). It supports `none`, `passkey` (WebAuthn), and PocketID through OpenID Connect. CookIndex stores its namespaced `auth_*` tables in the existing recipes SQLite database so recipes, accounts, and invitations are backed up together. The library exposes a `Store` interface for apps with a different persistence layer, role helpers, an HTTP API, and a small customizable reference UI at `/auth`. Apps can replace that UI and continue to use the same API.
+
+### Passkey setup
+
+Use a public HTTPS origin and set these values in `.env`:
+
+```dotenv
+COOKINDEX_AUTH_MODE=passkey
+COOKINDEX_AUTH_BOOTSTRAP_CODE=<long-random-one-time-setup-code>
+COOKINDEX_AUTH_RP_ID=cookindex.example.org
+COOKINDEX_AUTH_ORIGINS=https://cookindex.example.org
+COOKINDEX_AUTH_SECURE_COOKIES=true
+```
+
+Generate the setup code with `openssl rand -base64 32`, share it only with the first administrator, then remove it from `.env` after the initial account is created and restart the app. Passkeys require HTTPS (localhost is accepted for local development) and a matching relying-party hostname. Use the exact browser origin, including scheme and port, in `COOKINDEX_AUTH_ORIGINS`. Separate multiple origins with commas. A passkey can be added in a compatible browser when registering; keep a recovery path to the server's data backup because losing every registered passkey means the account cannot sign in.
+
+### PocketID setup
+
+Create an OIDC client in PocketID and set its redirect URI to `https://cookindex.example.org/auth/pocketid/callback`. Then configure:
+
+```dotenv
+COOKINDEX_AUTH_MODE=pocketid
+COOKINDEX_AUTH_BOOTSTRAP_CODE=<long-random-one-time-setup-code>
+COOKINDEX_AUTH_ORIGINS=https://cookindex.example.org
+COOKINDEX_AUTH_SECURE_COOKIES=true
+COOKINDEX_POCKETID_ISSUER=https://id.example.org
+COOKINDEX_POCKETID_CLIENT_ID=<client-id>
+COOKINDEX_POCKETID_CLIENT_SECRET=<client-secret>
+COOKINDEX_POCKETID_REDIRECT_URL=https://cookindex.example.org/auth/pocketid/callback
+```
+
+The first user must provide the bootstrap code. Existing users sign in through PocketID; new users need an invitation code. Keep the OIDC client secret private. Auth mode changes do not automatically link identities between passkeys and PocketID; back up the database before switching modes.
+
+In either mode, open the app URL and follow the first-user setup. Administrators can create invitations at `/auth`; send the generated invitation URL to each user. Authentication endpoints and application pages are HTTPS-only in practice because passkeys require a secure context and session cookies should be secure. In authenticated mode CookIndex disables service-worker offline caching to avoid retaining signed-in recipe pages on shared devices.
+
+### Reusing authkit in other repositories
+
+See [`authkit/README.md`](authkit/README.md) for the module boundary, a staged adoption plan for Pushie, versioning, and guidance on keeping application-specific permissions local.
+
 ## License and attribution
 
 CookIndex source code is available under the [MIT License](LICENSE). For Bootstrap, Epilogue, the Go and Python dependencies, and the Mela format attribution, see [Third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Install from GitHub Container Registry
 
-The production Compose file uses the published image and does not build from source. Download [compose.production.yaml](compose.production.yaml) and [.env.example](.env.example) into a directory on the server. Rename `.env.example` to `.env`, then run:
+The default [compose.yml](compose.yml) runs the published image and does not build from source. Download it and [.env.example](.env.example) into a directory on the server, then copy `.env.example` to `.env`:
 
 ```sh
-docker compose -f compose.production.yaml up -d
+cp .env.example .env
 ```
 
 The image is served from `ghcr.io/malwikl/cookindex`. After the first image is published, a maintainer must set its GitHub Packages visibility to **Public** so users can pull it without signing in. Users do not need a source checkout.
 
-CookIndex listens on port 8080 inside the container. Set `COOKINDEX_PORT` in `.env` to change the host port. SQLite and uploaded photos persist in the `cookindex-data` Docker volume. The Compose health check requests the home page. The container runs as an unprivileged user.
+CookIndex listens on port 8080 inside the container. Set `COOKINDEX_PORT` in `.env` to change the host port. By default, `COOKINDEX_DATA_DIR=cookindex-data` uses a named Docker volume, preserving compatibility with earlier Compose installs. To store data in a host directory instead, set `COOKINDEX_DATA_DIR=./data` or an absolute path, create that directory, and set `COOKINDEX_UID` and `COOKINDEX_GID` to the IDs that own it. Get your IDs with `id -u` and `id -g`; make sure the directory is owned by them, for example `sudo chown -R 1000:1000 data` if both are `1000`. SQLite and uploaded photos persist in the selected storage. The app runs as the configured non-root user, and Compose health-checks the home page.
+
+Start CookIndex with:
+
+```sh
+docker compose up -d
+```
 
 Set `COOKINDEX_VERSION=1.2.0` in `.env` to pin a release. Version tags omit the `v` prefix. Pre-release tags such as `2.0.0-beta.1` are also available after publication.
 
@@ -95,13 +144,13 @@ Set `COOKINDEX_VERSION=1.2.0` in `.env` to pin a release. Version tags omit the 
 Update to the newest stable image:
 
 ```sh
-docker compose -f compose.production.yaml pull
-docker compose -f compose.production.yaml up -d
+docker compose pull
+docker compose up -d
 ```
 
-To pin or roll back, set `COOKINDEX_VERSION` to a published version, then run those same commands. SQLite remains in the named `cookindex-data` volume across image updates. Current releases do not migrate stored data. Back up the volume before updating. Future data migrations will be documented in release notes.
+To pin or roll back, set `COOKINDEX_VERSION` to a published version, then run those same commands. SQLite remains in `COOKINDEX_DATA_DIR` across image updates. Current releases do not migrate stored data. Back up the data directory before updating. Future data migrations will be documented in release notes.
 
-The production Compose file is available at [compose.production.yaml](https://raw.githubusercontent.com/malwikl/cookindex/main/compose.production.yaml).
+The production Compose file is available at [compose.yml](https://raw.githubusercontent.com/malwikl/cookindex/main/compose.yml). The source-build development Compose file is [deploy/compose.dev.yml](deploy/compose.dev.yml).
 
 ### Release management
 

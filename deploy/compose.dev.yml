@@ -1,6 +1,7 @@
 services:
   cookindex:
-    build: .
+    build:
+      context: ..
     ports:
       - "127.0.0.1:${MYRECIPES_PORT:-8080}:8080"
     volumes:

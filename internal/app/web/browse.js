@@ -14,7 +14,7 @@ document.addEventListener("keydown", (event) => {
       return;
     }
     if (document.querySelector(".settings[open], .options-menu[open], .adapt[open]")) return;
-    const close = document.querySelector(".cook-close, .recipe-sticky-bar:not([hidden]) .close-recipe, .recipe-title .close-recipe");
+    const close = document.querySelector(".cook-close, .recipe-sticky-bar[aria-hidden='false'] .close-recipe, .recipe-title .close-recipe");
     if (close) {
       event.preventDefault();
       const timerPanel = document.querySelector(".timer[open]");
@@ -119,8 +119,17 @@ function scheduleStickyTitle() {
     const bar = document.querySelector(".recipe-sticky-bar");
     if (!bar) return;
     const title = document.querySelector(".recipe-title");
+    if (!title) return;
     const sticky = bar.parentElement.getBoundingClientRect();
-    bar.hidden = title.getBoundingClientRect().bottom > sticky.top;
+    const titleRect = title.getBoundingClientRect();
+    const progress = Math.max(0, Math.min(1, (sticky.top - titleRect.top) / Math.max(1, titleRect.height)));
+    bar.style.setProperty("--sticky-progress", progress);
+    bar.style.setProperty("--sticky-offset", `${(progress - 1) * bar.offsetHeight}px`);
+    bar.style.setProperty("--sticky-scale", .96 + progress * .04);
+    const available = progress >= .98;
+    bar.inert = !available;
+    bar.setAttribute("aria-hidden", String(!available));
+    bar.style.pointerEvents = available ? "auto" : "none";
   });
 }
 document.addEventListener("scroll", scheduleStickyTitle, {capture: true, passive: true});

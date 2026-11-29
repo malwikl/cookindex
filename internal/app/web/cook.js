@@ -19,7 +19,7 @@
 
       let action;
       if (!cook && (key === "k" || key === "c")) {
-        action = document.querySelector(".recipe-sticky-bar:not([hidden]) .recipe-actions .primary") ||
+        action = document.querySelector(".recipe-sticky-bar[aria-hidden='false'] .recipe-actions .primary") ||
           document.querySelector(".recipe-header .recipe-actions .primary");
       } else if (cook && (key === "f" || key === "v")) {
         action = cook.querySelector("#fullscreen:not([hidden])");

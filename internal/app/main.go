@@ -20,10 +20,12 @@ import (
 	"net/http"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/gen2brain/h265/heic"
+	"github.com/malwikl/cookindex/authkit"
 	_ "modernc.org/sqlite"
 )
 
@@ -91,13 +93,15 @@ type page struct {
 	Query, Category, Filter, Error, Imported string
 	Lang, LanguageChoice, Theme, UnitChoice  string
 	Cooking, Grouped, CanGroup, Offline      bool
+	AuthEnabled                              bool
 	Adapt                                    adaptation
 	Groups                                   []categoryGroup
 	LinkImport                               *linkImportPage
 }
 
 type app struct {
-	db *sql.DB
+	db          *sql.DB
+	authEnabled bool
 }
 
 var views = template.Must(template.New("layout").Funcs(template.FuncMap{
@@ -138,7 +142,7 @@ func Run() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	a := app{db}
+	a := app{db: db}
 	if *importPath != "" {
 		file, err := os.Open(*importPath)
 		if err != nil {
@@ -157,9 +161,49 @@ func Run() {
 		return
 	}
 
+	mode := authkit.Mode(strings.ToLower(strings.TrimSpace(os.Getenv("COOKINDEX_AUTH_MODE"))))
+	if mode == "" {
+		mode = authkit.ModeNone
+	}
+	secureCookies, _ := strconv.ParseBool(os.Getenv("COOKINDEX_AUTH_SECURE_COOKIES"))
+	origins := splitList(os.Getenv("COOKINDEX_AUTH_ORIGINS"))
+	if len(origins) == 0 {
+		origins = []string{"http://localhost:8080", "http://127.0.0.1:8080"}
+	}
+	var authStore authkit.Store
+	if mode != authkit.ModeNone {
+		store, err := authkit.NewSQLiteStore(db)
+		if err != nil {
+			log.Fatal(err)
+		}
+		authStore = store
+	}
+	provider, err := authkit.New(authkit.Config{
+		Mode: mode, DisplayName: "CookIndex", RPID: strings.TrimSpace(os.Getenv("COOKINDEX_AUTH_RP_ID")),
+		Origins: origins, BootstrapCode: os.Getenv("COOKINDEX_AUTH_BOOTSTRAP_CODE"), SecureCookies: secureCookies,
+		OIDCIssuer: os.Getenv("COOKINDEX_POCKETID_ISSUER"), OIDCClientID: os.Getenv("COOKINDEX_POCKETID_CLIENT_ID"),
+		OIDCSecret: os.Getenv("COOKINDEX_POCKETID_CLIENT_SECRET"), OIDCRedirect: os.Getenv("COOKINDEX_POCKETID_REDIRECT_URL"),
+	}, authStore)
+	if err != nil {
+		log.Fatal(err)
+	}
+	a.authEnabled = mode != authkit.ModeNone
+
 	mux := http.NewServeMux()
-	a.registerPWA(mux)
+	if mode != authkit.ModeNone {
+		mux.Handle("/auth", authkit.UIHandler(authkit.UIConfig{ApplicationName: "CookIndex"}))
+		mux.Handle("/auth/", provider.Handler())
+	}
+	if mode == authkit.ModeNone {
+		a.registerPWA(mux)
+	}
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, "ok\n")
+	})
 	mux.HandleFunc("GET /{$}", a.browse)
+	mux.HandleFunc("GET /recipes/new", a.newRecipe)
 	mux.HandleFunc("GET /recipes/{key}", a.browse)
 	mux.HandleFunc("GET /recipes/{key}/edit", a.editRecipe)
 	mux.HandleFunc("POST /recipes/{key}/edit", a.editRecipe)
@@ -207,9 +251,30 @@ func Run() {
 		io.WriteString(w, css)
 	})
 	protection := http.NewCrossOriginProtection()
-	server := http.Server{Addr: *addr, Handler: protection.Handler(mux), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
+	var handler http.Handler = mux
+	if mode != authkit.ModeNone {
+		gate := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/healthz" || r.URL.Path == "/auth" || strings.HasPrefix(r.URL.Path, "/auth/") {
+				mux.ServeHTTP(w, r)
+				return
+			}
+			provider.Require(mux).ServeHTTP(w, r)
+		})
+		handler = gate
+	}
+	server := http.Server{Addr: *addr, Handler: protection.Handler(handler), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Printf("Listening on http://%s", *addr)
 	log.Fatal(server.ListenAndServe())
+}
+
+func splitList(value string) []string {
+	var values []string
+	for _, part := range strings.Split(value, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			values = append(values, part)
+		}
+	}
+	return values
 }
 
 func (a app) replace(ctx context.Context, source io.ReaderAt, size int64) (int, error) {
@@ -322,7 +387,7 @@ func (a app) browse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	p := page{Query: q.Get("q"), Category: q.Get("category"), Filter: q.Get("filter"), Imported: q.Get("imported"), Cooking: strings.HasPrefix(r.URL.Path, "/cook/"), Grouped: q.Get("group") == "on" || q.Get("group") == "" && preference(r, "grouping", "on") == "on"}
+	p := page{Query: q.Get("q"), Category: q.Get("category"), Filter: q.Get("filter"), Imported: q.Get("imported"), Cooking: strings.HasPrefix(r.URL.Path, "/cook/"), Grouped: q.Get("group") == "on" || q.Get("group") == "" && preference(r, "grouping", "on") == "on", AuthEnabled: a.authEnabled}
 	settings(w, r, &p)
 	p.Offline = q.Get("offline-copy") == "1" && r.PathValue("key") != ""
 	p.Adapt, p.UnitChoice = recipeAdaptation(q, p.Lang, r.Header.Get("Accept-Language"))

@@ -12,6 +12,7 @@ The components below retain their upstream licenses and copyright notices.
 
 ## Go binary
 
+- [go-webauthn/webauthn](https://github.com/go-webauthn/webauthn) v0.18.2 provides WebAuthn ceremonies under MIT; [go-oidc](https://github.com/coreos/go-oidc) v3.21.0 provides OIDC verification under Apache-2.0; and [golang.org/x/oauth2](https://pkg.go.dev/golang.org/x/oauth2) v0.36.0 provides OAuth 2.0 client support under BSD-3-Clause. AuthKit's direct and transitive Go dependency license files are included under [licenses/go](licenses/go/).
 - [modernc.org/sqlite](https://gitlab.com/cznic/sqlite) v1.63.0 provides the SQLite driver under BSD-3-Clause. Its upstream notices cover public-domain SQLite and the MIT-licensed sqlite-vec extension. [License texts and notices](licenses/go/modernc.org/sqlite/)
 - [gen2brain/h265](https://github.com/gen2brain/h265/tree/v0.3.0) v0.3.0 decodes HEIC photos. The code is MIT-licensed, © 2025 roticv and © 2026 Karpeles Lab Inc. HEVC patent rights are separate from the code's copyright license. [License](licenses/go/github.com/gen2brain/h265/LICENSE)
 - The standard library and linked Go modules have their license and notice files under [licenses/go](licenses/go/). See [go.mod](go.mod) for module versions. Include this directory and the asset notices above when redistributing a standalone executable.

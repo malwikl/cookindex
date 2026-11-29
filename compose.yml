@@ -1,0 +1,32 @@
+services:
+  cookindex:
+    image: ghcr.io/malwikl/cookindex:${COOKINDEX_VERSION:-latest}
+    user: "${COOKINDEX_UID:-10001}:${COOKINDEX_GID:-10001}"
+    restart: unless-stopped
+    ports:
+      - "${COOKINDEX_PORT:-8080}:8080"
+    volumes:
+      - "${COOKINDEX_DATA_DIR:-cookindex-data}:/data"
+    environment:
+      COOKINDEX_AUTH_MODE: "${COOKINDEX_AUTH_MODE:-none}"
+      COOKINDEX_AUTH_BOOTSTRAP_CODE: "${COOKINDEX_AUTH_BOOTSTRAP_CODE:-}"
+      COOKINDEX_AUTH_RP_ID: "${COOKINDEX_AUTH_RP_ID:-}"
+      COOKINDEX_AUTH_ORIGINS: "${COOKINDEX_AUTH_ORIGINS:-}"
+      COOKINDEX_AUTH_SECURE_COOKIES: "${COOKINDEX_AUTH_SECURE_COOKIES:-true}"
+      COOKINDEX_POCKETID_ISSUER: "${COOKINDEX_POCKETID_ISSUER:-}"
+      COOKINDEX_POCKETID_CLIENT_ID: "${COOKINDEX_POCKETID_CLIENT_ID:-}"
+      COOKINDEX_POCKETID_CLIENT_SECRET: "${COOKINDEX_POCKETID_CLIENT_SECRET:-}"
+      COOKINDEX_POCKETID_REDIRECT_URL: "${COOKINDEX_POCKETID_REDIRECT_URL:-}"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  cookindex-data:

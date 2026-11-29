@@ -142,19 +142,22 @@
 <details class="options-menu" {{if .Error}}open{{end}}>
   <summary aria-controls="options-panel" aria-label="{{t .Lang "Settings"}}" title="{{t .Lang "Settings"}}">{{template "action-icon" "gear"}}</summary>
   <div class="settings-panel options-panel" id="options-panel">
+    {{if .AuthEnabled}}<a class="option-row" href="/auth">{{template "action-icon" "group"}}<span>{{t .Lang "Account and access"}}</span></a>{{end}}
     <a class="option-row" href="/import/link">{{template "action-icon" "link"}}<span>{{t .Lang "Import from link"}}</span></a>
     <details class="import" {{if .Error}}open{{end}}>
       <summary class="option-row">{{template "action-icon" "upload"}}<span>{{t .Lang "Import archive"}}</span></summary>
-      <form action="/import" method="post" enctype="multipart/form-data">
+      <form data-import-form action="/import" method="post" enctype="multipart/form-data" data-uploading="{{t .Lang "Uploading archive…"}}" data-importing="{{t .Lang "Importing recipes…"}}" data-failed="{{t .Lang "Import could not be completed. Try again."}}">
         <label for="archive">{{t .Lang "Mela archive"}}</label>
         <input required name="archive" id="archive" type="file" accept=".melarecipes">
         <p class="muted">{{t .Lang "Importing replaces Mela recipes and their photos. Your own recipes and recipes imported from links are kept."}}</p>
         <button class="option-row primary">{{template "action-icon" "upload"}}<span>{{t .Lang "Replace Mela recipes"}}</span></button>
+        <div class="import-progress" data-import-progress hidden>
+          <label for="menu-import-progress">{{t .Lang "Import progress"}}</label>
+          <progress id="menu-import-progress" max="100" value="0"></progress>
+          <span role="status" data-import-status></span>
+        </div>
       </form>
     </details>
-    <a class="option-row" href="https://github.com/malwikl/cookindex"><span>{{t .Lang "Repository"}}</span></a>
-    <a class="option-row" href="https://github.com/malwikl/cookindex/blob/main/README.md"><span>{{t .Lang "Help"}}</span></a>
-    <a class="option-row" href="https://github.com/malwikl/cookindex/blob/main/THIRD_PARTY_NOTICES.md"><span>{{t .Lang "Licenses"}}</span></a>
     <a class="option-row" href="/export" download>{{template "action-icon" "download"}}<span>{{t .Lang "Export all recipes"}}</span></a>
     <label class="option-row">
       {{template "action-icon" "group"}}<span>{{t .Lang "Group by category"}}</span>
@@ -186,6 +189,8 @@
       </select>
     </label>
     <button type="button" class="option-row" hidden data-install>{{template "action-icon" "download"}}<span>{{t .Lang "Install app"}}</span></button>
+    <a class="option-row" href="https://github.com/malwikl/cookindex/blob/main/THIRD_PARTY_NOTICES.md"><span>{{t .Lang "Licenses"}}</span></a>
+    <a class="option-row" href="https://github.com/malwikl/cookindex/blob/main/README.md"><span>{{t .Lang "Help"}}</span></a>
   </div>
 </details>
 {{end}}
@@ -194,7 +199,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{{with .LinkImport}}{{if .ConfirmDelete}}{{t $.Lang "Delete recipe"}}{{else if .Key}}{{t $.Lang "Edit recipe"}}{{else if .Token}}{{t $.Lang "Review recipe"}}{{else}}{{t $.Lang "Import from link"}}{{end}} · {{end}}{{with .Selected}}{{.Title}} ({{end}}{{t .Lang "CookIndex"}}{{if .Selected}}){{end}}</title>
+  <title>{{with .LinkImport}}{{if .ConfirmDelete}}{{t $.Lang "Delete recipe"}}{{else if .Key}}{{t $.Lang "Edit recipe"}}{{else if .Manual}}{{t $.Lang "New recipe"}}{{else if .Token}}{{t $.Lang "Review recipe"}}{{else}}{{t $.Lang "Import from link"}}{{end}} · {{end}}{{with .Selected}}{{.Title}} ({{end}}{{t .Lang "CookIndex"}}{{if .Selected}}){{end}}</title>
   <meta name="description" content="{{t .Lang "Browse your recipes, adjust quantities, and cook step by step."}}">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/app-192.png">
@@ -305,7 +310,24 @@
       {{else}}
         <div class="empty">
           <h3>{{t $lang "No recipes found."}}</h3>
-          <p>{{if or .Query .Category .Filter}}{{t $lang "Try a different search or clear the filters."}} <a href="/">{{t $lang "Clear filters"}}</a>{{else}}{{t $lang "Import a recipe from a link or a Mela archive to get started."}}{{end}}</p>
+          {{if or .Query .Category .Filter}}
+          <p>{{t $lang "Try a different search or clear the filters."}} <a href="/">{{t $lang "Clear filters"}}</a></p>
+          {{else}}
+          <p>{{t $lang "Create a recipe or upload a Mela archive to get started."}}</p>
+          <div class="empty-actions">
+            <a class="button primary" href="/recipes/new">{{t $lang "Create new recipe"}}</a>
+            <form class="empty-import" data-import-form action="/import" method="post" enctype="multipart/form-data" data-uploading="{{t $lang "Uploading archive…"}}" data-importing="{{t $lang "Importing recipes…"}}" data-failed="{{t $lang "Import could not be completed. Try again."}}">
+              <label for="empty-archive">{{t $lang "Mela archive"}}</label>
+              <input required name="archive" id="empty-archive" type="file" accept=".melarecipes">
+              <button class="button">{{t $lang "Upload Mela archive"}}</button>
+              <div class="import-progress" data-import-progress hidden>
+                <label for="empty-progress">{{t $lang "Import progress"}}</label>
+                <progress id="empty-progress" max="100" value="0"></progress>
+                <span role="status" data-import-status></span>
+              </div>
+            </form>
+          </div>
+          {{end}}
         </div>
       {{end}}
       </div>
@@ -313,7 +335,7 @@
     {{with .Selected}}
     <div class="detail {{if .Ingredients}}with-ingredients{{end}}" tabindex="0" role="region" aria-labelledby="recipe-title">
       <div class="recipe-sticky">
-        <div class="recipe-sticky-bar" hidden>
+        <div class="recipe-sticky-bar" aria-hidden="true" inert>
           {{if .Photos}}<img src="/photos/{{.Key}}/1" alt="" width="36" height="36">{{end}}
           <span class="recipe-sticky-title" aria-hidden="true" {{with .Language}}lang="{{.}}"{{end}}>{{.Title}}</span>
           {{template "recipe-actions" $}}

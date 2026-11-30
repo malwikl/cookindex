@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM golang:1.26-trixie AS go-build
+FROM golang:1.27-trixie AS go-build
 WORKDIR /src
 COPY go.mod go.sum ./
 COPY cmd/ cmd/
@@ -9,10 +9,10 @@ RUN go get "github.com/malwikl/authkit@${AUTHKIT_VERSION}" \
     && CGO_ENABLED=0 go build -trimpath -o /out/cookindex ./cmd/cookindex
 
 FROM python:3.13-slim-trixie AS python-build
-COPY requirements.txt requirements.lock /tmp/
+COPY requirements.txt /tmp/
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir \
-        -r /tmp/requirements.txt -c /tmp/requirements.lock \
+        -r /tmp/requirements.txt \
     && /opt/venv/bin/pip check
 
 FROM python:3.13-slim-trixie
@@ -22,7 +22,7 @@ RUN apt-get update \
     && install -d -o 10001 -g 10001 /data /import
 COPY --from=go-build /out/cookindex /usr/local/bin/cookindex
 COPY --from=python-build /opt/venv /opt/venv
-COPY LICENSE THIRD_PARTY_NOTICES.md requirements.lock /usr/share/doc/cookindex/
+COPY LICENSE THIRD_PARTY_NOTICES.md requirements.txt /usr/share/doc/cookindex/
 COPY --from=go-build /src/go.mod /usr/share/doc/cookindex/
 COPY licenses/ /usr/share/doc/cookindex/licenses/
 COPY internal/app/web/epilogue-OFL.txt /usr/share/doc/cookindex/web/

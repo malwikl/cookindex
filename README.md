@@ -15,17 +15,18 @@ CookIndex is a self-hosted recipe collection and cooking app. Import a Mela arch
 Install Docker with Compose v2, then run from this directory:
 
 ```sh
-docker compose -f deploy/compose.dev.yml up --build -d
+docker compose -f deploy/compose.dev.yml build --no-cache
+docker compose -f deploy/compose.dev.yml up -d
 ```
 
-Open <http://127.0.0.1:8080>. If port 8080 is already in use, start with `MYRECIPES_PORT=8081 docker compose -f deploy/compose.dev.yml up --build -d` and open <http://127.0.0.1:8081>.
+Open <http://127.0.0.1:8080>. If port 8080 is already in use, start with `MYRECIPES_PORT=8081 docker compose -f deploy/compose.dev.yml up -d` and open <http://127.0.0.1:8081>.
 
-The image includes the Python dependencies for URL import. The development Compose file stores SQLite data in the named `recipes` volume at `/data/recipes.db`. `docker compose -f deploy/compose.dev.yml down` preserves the volume. Add `-v` to delete it. Back up the volume or export the collection before removing it.
+The build refreshes AuthKit from the latest Go module release. Rebuild to update an existing image. The image includes the Python dependencies for URL import. The development Compose file stores SQLite data in the named `recipes` volume at `/data/recipes.db`. `docker compose -f deploy/compose.dev.yml down` preserves the volume. Add `-v` to delete it. Back up the volume or export the collection before removing it.
 
 For Docker without Compose:
 
 ```sh
-docker build -t cookindex .
+docker buildx build --no-cache-filter go-build --load -t cookindex .
 docker run --rm -p 127.0.0.1:8080:8080 -v cookindex-data:/data cookindex
 ```
 
@@ -36,6 +37,7 @@ The service binds to localhost on the host by default. Authentication is optiona
 You need Go 1.26 or later. Python is required only for importing recipes from websites.
 
 ```sh
+go get github.com/malwikl/authkit@latest
 go run ./cmd/cookindex
 ```
 
@@ -76,7 +78,7 @@ The second command also runs the Python parser tests against local HTML fixtures
 
 Authentication defaults to `none` to preserve the single-user self-hosted setup. To require accounts, configure `.env` before starting Compose. The first account is created once; subsequent accounts require an invitation made by an administrator. Authenticated users share the same recipe collection. The built-in roles are `admin` and `member`; CookIndex currently applies the same recipe permissions to both roles, while admins can invite, promote, demote, and remove users.
 
-The reusable Go library lives in [`authkit/`](authkit/). It supports `none`, `passkey` (WebAuthn), and PocketID through OpenID Connect. CookIndex stores its namespaced `auth_*` tables in the existing recipes SQLite database so recipes, accounts, and invitations are backed up together. The library exposes a `Store` interface for apps with a different persistence layer, role helpers, an HTTP API, and a small customizable reference UI at `/auth`. Apps can replace that UI and continue to use the same API.
+The reusable Go library lives in the standalone [AuthKit repository](https://github.com/malwikl/authkit). It supports `none`, `passkey` (WebAuthn), and `openidconnect` (OpenID Connect). CookIndex stores its namespaced `auth_*` tables in the existing recipes SQLite database so recipes, accounts, and invitations are backed up together. The library exposes a `Store` interface for apps with a different persistence layer, role helpers, an HTTP API, and a small customizable reference UI at `/auth`. Apps can replace that UI and continue to use the same API.
 
 ### Passkey setup
 
@@ -92,28 +94,30 @@ COOKINDEX_AUTH_SECURE_COOKIES=true
 
 Generate the setup code with `openssl rand -base64 32`, share it only with the first administrator, then remove it from `.env` after the initial account is created and restart the app. Passkeys require HTTPS (localhost is accepted for local development) and a matching relying-party hostname. Use the exact browser origin, including scheme and port, in `COOKINDEX_AUTH_ORIGINS`. Separate multiple origins with commas. A passkey can be added in a compatible browser when registering; keep a recovery path to the server's data backup because losing every registered passkey means the account cannot sign in.
 
-### PocketID setup
+### OpenID Connect setup
 
-Create an OIDC client in PocketID and set its redirect URI to `https://cookindex.example.org/auth/pocketid/callback`. Then configure:
+Create an OIDC client with your identity provider, such as Pocket ID, and set its redirect URI to `https://cookindex.example.org/auth/openidconnect/callback`. Then configure:
 
 ```dotenv
-COOKINDEX_AUTH_MODE=pocketid
+COOKINDEX_AUTH_MODE=openidconnect
 COOKINDEX_AUTH_BOOTSTRAP_CODE=<long-random-one-time-setup-code>
 COOKINDEX_AUTH_ORIGINS=https://cookindex.example.org
 COOKINDEX_AUTH_SECURE_COOKIES=true
-COOKINDEX_POCKETID_ISSUER=https://id.example.org
-COOKINDEX_POCKETID_CLIENT_ID=<client-id>
-COOKINDEX_POCKETID_CLIENT_SECRET=<client-secret>
-COOKINDEX_POCKETID_REDIRECT_URL=https://cookindex.example.org/auth/pocketid/callback
+COOKINDEX_OPENIDCONNECT_ISSUER=https://id.example.org
+COOKINDEX_OPENIDCONNECT_CLIENT_ID=<client-id>
+COOKINDEX_OPENIDCONNECT_CLIENT_SECRET=<client-secret>
+COOKINDEX_OPENIDCONNECT_REDIRECT_URL=https://cookindex.example.org/auth/openidconnect/callback
 ```
 
-The first user must provide the bootstrap code. Existing users sign in through PocketID; new users need an invitation code. Keep the OIDC client secret private. Auth mode changes do not automatically link identities between passkeys and PocketID; back up the database before switching modes.
+The first user must provide the bootstrap code. Existing users sign in through the configured identity provider; new users need an invitation code. Keep the OIDC client secret private. Auth mode changes do not automatically link identities between passkeys and OpenID Connect; back up the database before switching modes.
 
 In either mode, open the app URL and follow the first-user setup. Administrators can create invitations at `/auth`; send the generated invitation URL to each user. Authentication endpoints and application pages are HTTPS-only in practice because passkeys require a secure context and session cookies should be secure. In authenticated mode CookIndex disables service-worker offline caching to avoid retaining signed-in recipe pages on shared devices.
 
+For an existing Pocket ID deployment, update the mode and environment variables to the values above and register the new callback URL with Pocket ID before upgrading. Keep the same issuer to preserve linked accounts.
+
 ### Reusing authkit in other repositories
 
-See [`authkit/README.md`](authkit/README.md) for the module boundary, a staged adoption plan for Pushie, versioning, and guidance on keeping application-specific permissions local.
+See the [AuthKit documentation](https://github.com/malwikl/authkit) for installation, storage adapters, and application integration.
 
 ## License and attribution
 
@@ -138,6 +142,14 @@ docker compose up -d
 ```
 
 Set `COOKINDEX_VERSION=1.2.0` in `.env` to pin a release. Version tags omit the `v` prefix. Pre-release tags such as `2.0.0-beta.1` are also available after publication.
+
+### Import folder
+
+Docker mounts the `cookindex-import` named volume at `/import`. To drop archives into a host folder, create it before starting Compose, set `COOKINDEX_IMPORT_DIR=./import` in `.env` (or use an absolute path), and give the configured container user write access. For a native install, start CookIndex with `-import-dir /path/to/import`.
+
+CookIndex checks the folder every 10 seconds and processes regular `.melarecipes` files after their size and modification time stay the same across two scans. Copy large archives under a temporary extension and rename them to `.melarecipes` when the copy finishes. As with the web import, each archive replaces the Mela collection and preserves recipes from other sources. The recipe view shows an import progress indicator while the folder import runs and returns to the collection when it finishes. If several archives are ready in the same scan, CookIndex processes them in filename order. It deletes each archive after the import commits. Failed imports remain in the folder and are reported in the application log.
+
+Review both web and folder imports with `docker compose logs cookindex`. Each Mela import entry records its source, the archive name when available, and either the imported recipe count or the error. Folder access and archive deletion errors also appear in the container log. Docker's logging configuration controls retention.
 
 ### Update and rollback
 

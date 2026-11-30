@@ -1,1 +1,2 @@
+-c requirements.lock
 recipe-scrapers==15.14.0

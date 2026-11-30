@@ -11,7 +11,7 @@ FROM python:3.13-slim-trixie AS python-build
 COPY requirements.txt requirements.lock /tmp/
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir \
-        -r /tmp/requirements.txt -c /tmp/requirements.lock \
+        -r /tmp/requirements.txt \
     && /opt/venv/bin/pip check
 
 FROM python:3.13-slim-trixie

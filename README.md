@@ -141,6 +141,14 @@ docker compose up -d
 
 Set `COOKINDEX_VERSION=1.2.0` in `.env` to pin a release. Version tags omit the `v` prefix. Pre-release tags such as `2.0.0-beta.1` are also available after publication.
 
+### Import folder
+
+Docker mounts the `cookindex-import` named volume at `/import`. To drop archives into a host folder, create it before starting Compose, set `COOKINDEX_IMPORT_DIR=./import` in `.env` (or use an absolute path), and give the configured container user write access. For a native install, start CookIndex with `-import-dir /path/to/import`.
+
+CookIndex checks the folder every 10 seconds and processes regular `.melarecipes` files after their size and modification time stay the same across two scans. Copy large archives under a temporary extension and rename them to `.melarecipes` when the copy finishes. As with the web import, each archive replaces the Mela collection and preserves recipes from other sources. The recipe view shows an import progress indicator while the folder import runs and returns to the collection when it finishes. If several archives are ready in the same scan, CookIndex processes them in filename order. It deletes each archive after the import commits. Failed imports remain in the folder and are reported in the application log.
+
+Review both web and folder imports with `docker compose logs cookindex`. Each Mela import entry records its source, the archive name when available, and either the imported recipe count or the error. Folder access and archive deletion errors also appear in the container log. Docker's logging configuration controls retention.
+
 ### Update and rollback
 
 Update to the newest stable image:

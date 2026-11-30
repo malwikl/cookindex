@@ -214,6 +214,17 @@
 <body {{if .Offline}}data-offline{{end}} {{with .Selected}}data-recipe-title="{{.Title}}"{{end}}>
 <div id="app-screen">
 {{$lang := .Lang}}
+{{with .FolderImport}}
+<main class="notice" data-folder-import="{{.Revision}}" data-collection-url="{{$.ListURL}}" {{if not .Active}}hidden{{end}}>
+  <div class="import-progress">
+    <label for="folder-import-progress">{{t $lang "Import progress"}}</label>
+    <progress id="folder-import-progress" max="100"></progress>
+    <span role="status">{{t $lang "Importing recipes…"}}</span>
+  </div>
+</main>
+{{end}}
+{{if not (and .FolderImport .FolderImport.Active)}}
+<div data-recipe-screen>
 {{if .Offline}}<p class="notice" role="status"><a href="/offline">{{t $lang "Offline recipes"}}</a></p>{{end}}
 {{if .LinkImport}}
   {{template "link-import" .}}
@@ -406,6 +417,8 @@
     </div>
     {{end}}
   </main>
+{{end}}
+</div>
 {{end}}
 </div>
 </body>

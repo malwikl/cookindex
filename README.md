@@ -45,7 +45,7 @@ To enable URL imports, create a Python 3.13 environment and install the same pac
 
 ```sh
 python3.13 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt -c requirements.lock
+.venv/bin/python -m pip install -r requirements.txt
 RECIPE_SCRAPERS_PYTHON="$PWD/.venv/bin/python" go run ./cmd/cookindex
 ```
 

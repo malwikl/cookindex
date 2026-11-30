@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM golang:1.26-trixie AS go-build
+FROM golang:1.27-trixie AS go-build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

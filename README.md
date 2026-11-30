@@ -190,3 +190,9 @@ Create each tag from the commit intended for that release. The workflow checks t
 For a manual build, open **Actions → Publish Docker image → Run workflow**, enter an existing tag such as `v1.2.0`, and choose whether to rebuild its image. After the first image is published, open its GitHub package page, choose **Package settings**, and set visibility to **Public**.
 
 The workflow runs on standard GitHub-hosted Linux runners, tests the app and recipe scraper, cross-compiles AMD64 and ARM64 Linux binaries, builds and smoke-tests the image, then publishes a multi-platform manifest. Failed tests stop publication. Old image versions are retained. GitHub currently provides free standard runner usage for public repositories and lists public Container Registry packages as free. For private repositories, included minutes and artifact storage vary by plan. GitHub Free currently lists 2,000 Actions minutes and 500 MB of artifact storage. Review current [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) and [Packages billing](https://docs.github.com/en/billing/concepts/product-billing/github-packages) before making the repository private. No additional services are used.
+
+### Release vulnerability checks
+
+The image publishing workflow scans the exact amd64 and arm64 images before pushing the release tags. The automatic Grype gate blocks High and Critical vulnerabilities with a known fix. GitHub Actions retains the full report and a separate list of findings without a known fix.
+
+Review unpatched findings before releasing. To block a release on a known unpatched vulnerability, add its CVE or GHSA ID to the repository Actions variable `BLOCKED_UNPATCHED_CVES`. Use spaces or commas to separate multiple IDs.

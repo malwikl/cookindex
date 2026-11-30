@@ -26,6 +26,7 @@ jobs:
       - name: Install govulncheck
         run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
       - name: Scan Go dependencies
+        working-directory: cmd/cookindex
         env:
           CGO_ENABLED: "0"
           GOFLAGS: "-mod=readonly"

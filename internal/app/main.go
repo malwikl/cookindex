@@ -33,6 +33,20 @@ import (
 //go:embed web/index.html
 var markup string
 
+//go:embed web/about.html
+var aboutTemplate string
+
+// Set by the Go linker in Docker and release builds.
+var (
+	buildVersion = "dev"
+	buildNumber  = ""
+	buildTime    = ""
+)
+
+type buildInfo struct {
+	Version, Number, Time string
+}
+
 //go:embed web/style.css
 var css string
 
@@ -99,6 +113,7 @@ type page struct {
 	Groups                                   []categoryGroup
 	LinkImport                               *linkImportPage
 	FolderImport                             *folderImportStatus
+	About                                    *buildInfo
 }
 
 type app struct {
@@ -127,7 +142,7 @@ var views = template.Must(template.New("layout").Funcs(template.FuncMap{
 		}
 		return numbers
 	},
-}).Parse(markup + importTemplate))
+}).Parse(markup + importTemplate + aboutTemplate))
 
 func Run() {
 	addr := flag.String("addr", "127.0.0.1:8080", "HTTP listen address")
@@ -210,6 +225,14 @@ func Run() {
 		_, _ = io.WriteString(w, "ok\n")
 	})
 	mux.HandleFunc("GET /{$}", a.browse)
+	mux.HandleFunc("GET /about", func(w http.ResponseWriter, r *http.Request) {
+		if applyPreferences(w, r) {
+			return
+		}
+		p := page{About: &buildInfo{Version: buildVersion, Number: buildNumber, Time: buildTime}}
+		settings(w, r, &p)
+		render(w, p)
+	})
 	mux.HandleFunc("GET /recipes/new", a.newRecipe)
 	mux.HandleFunc("GET /recipes/{key}", a.browse)
 	mux.HandleFunc("GET /recipes/{key}/edit", a.editRecipe)

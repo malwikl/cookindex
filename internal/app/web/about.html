@@ -1,0 +1,39 @@
+{{define "about"}}
+{{$lang := .Lang}}
+<main class="about">
+  <p><a href="/">{{t $lang "Back to collection"}}</a></p>
+  <h1>{{t $lang "Help & About"}}</h1>
+  <p>{{t $lang "CookIndex is a self-hosted recipe collection. Import a Mela archive, paste a recipe link, or create a recipe yourself. Find recipes in your collection, adjust portions, and follow the instructions with a timer in cooking mode."}}</p>
+
+  <h2>{{t $lang "Keyboard shortcuts"}}</h2>
+  <dl>
+    <dt><kbd>↑</kbd> / <kbd>↓</kbd></dt>
+    <dd>{{t $lang "Browse recipes or move through an open menu."}}</dd>
+    <dt><kbd>K</kbd> / <kbd>C</kbd></dt>
+    <dd>{{t $lang "Start cooking the selected recipe."}}</dd>
+    <dt><kbd>←</kbd> / <kbd>→</kbd> · <kbd>{{t $lang "Home key"}}</kbd> / <kbd>{{t $lang "End key"}}</kbd></dt>
+    <dd>{{t $lang "Go to the previous or next cooking step, or jump to the first or last step."}}</dd>
+    <dt><kbd>F</kbd> / <kbd>V</kbd></dt>
+    <dd>{{t $lang "Toggle fullscreen in cooking mode."}}</dd>
+    <dt><kbd>T</kbd> · <kbd>Enter</kbd></dt>
+    <dd>{{t $lang "Open or close the cooking timer. Press Enter in the timer form to start it."}}</dd>
+    <dt><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></dt>
+    <dd>{{t $lang "Use the arrow keys to switch timer fields or adjust their values."}}</dd>
+    <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt>
+    <dd>{{t $lang "X exits cooking. With the timer open, X cancels setup, stops the timer, or dismisses its alarm. Esc closes a view or menu, or dismisses the alarm."}}</dd>
+    <dt><kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd></dt>
+    <dd>{{t $lang "Increase, decrease, or reset the text size."}}</dd>
+  </dl>
+
+  <h2>{{t $lang "Build information"}}</h2>
+  <dl>
+    <dt>{{t $lang "Release version"}}</dt>
+    <dd>{{.About.Version}}</dd>
+    <dt>{{t $lang "Build number"}}</dt>
+    <dd>{{with .About.Number}}{{.}}{{else}}{{t $lang "Not available"}}{{end}}</dd>
+    <dt>{{t $lang "Build time (UTC)"}}</dt>
+    <dd>{{with .About.Time}}<time datetime="{{.}}">{{.}}</time>{{else}}{{t $lang "Not available"}}{{end}}</dd>
+  </dl>
+  <p><a href="https://github.com/malwikl/cookindex/blob/main/README.md">{{t $lang "Project documentation"}}</a></p>
+</main>
+{{end}}

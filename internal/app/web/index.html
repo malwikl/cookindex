@@ -190,7 +190,7 @@
     </label>
     <button type="button" class="option-row" hidden data-install>{{template "action-icon" "download"}}<span>{{t .Lang "Install app"}}</span></button>
     <a class="option-row" href="https://github.com/malwikl/cookindex/blob/main/THIRD_PARTY_NOTICES.md"><span>{{t .Lang "Licenses"}}</span></a>
-    <a class="option-row" href="https://github.com/malwikl/cookindex/blob/main/README.md"><span>{{t .Lang "Help"}}</span></a>
+    <a class="option-row" href="/about"><span>{{t .Lang "Help & About"}}</span></a>
   </div>
 </details>
 {{end}}
@@ -199,7 +199,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{{with .LinkImport}}{{if .ConfirmDelete}}{{t $.Lang "Delete recipe"}}{{else if .Key}}{{t $.Lang "Edit recipe"}}{{else if .Manual}}{{t $.Lang "New recipe"}}{{else if .Token}}{{t $.Lang "Review recipe"}}{{else}}{{t $.Lang "Import from link"}}{{end}} · {{end}}{{with .Selected}}{{.Title}} ({{end}}{{t .Lang "CookIndex"}}{{if .Selected}}){{end}}</title>
+  <title>{{if .About}}{{t .Lang "Help & About"}} · {{end}}{{with .LinkImport}}{{if .ConfirmDelete}}{{t $.Lang "Delete recipe"}}{{else if .Key}}{{t $.Lang "Edit recipe"}}{{else if .Manual}}{{t $.Lang "New recipe"}}{{else if .Token}}{{t $.Lang "Review recipe"}}{{else}}{{t $.Lang "Import from link"}}{{end}} · {{end}}{{with .Selected}}{{.Title}} ({{end}}{{t .Lang "CookIndex"}}{{if .Selected}}){{end}}</title>
   <meta name="description" content="{{t .Lang "Browse your recipes, adjust quantities, and cook step by step."}}">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/app-192.png">
@@ -226,7 +226,9 @@
 {{if not (and .FolderImport .FolderImport.Active)}}
 <div data-recipe-screen>
 {{if .Offline}}<p class="notice" role="status"><a href="/offline">{{t $lang "Offline recipes"}}</a></p>{{end}}
-{{if .LinkImport}}
+{{if .About}}
+  {{template "about" .}}
+{{else if .LinkImport}}
   {{template "link-import" .}}
 {{else if .Cooking}}
   {{with .Selected}}

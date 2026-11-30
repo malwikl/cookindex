@@ -99,6 +99,10 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       authkit_version: ${{ steps.authkit.outputs.version }}
+      build_time: ${{ steps.build.outputs.time }}
+    env:
+      BUILD_VERSION: ${{ needs.validate.outputs.version }}
+      BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
     permissions:
       contents: read
     steps:
@@ -129,14 +133,23 @@ jobs:
           RECIPE_SCRAPERS_PYTHON: python
         run: go test ./...
       - name: Cross-compile Linux targets
+        id: build
         run: |
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o /tmp/cookindex-amd64 ./cmd/cookindex
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/cookindex-arm64 ./cmd/cookindex
+          set -euo pipefail
+          build_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          echo "time=$build_time" >> "$GITHUB_OUTPUT"
+          app=github.com/malwikl/cookindex/internal/app
+          flags="-X $app.buildVersion=$BUILD_VERSION -X $app.buildNumber=$BUILD_NUMBER -X $app.buildTime=$build_time"
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags "$flags" -o "/tmp/cookindex-$arch" ./cmd/cookindex
+          done
       - name: Build and smoke-test the container
         env:
           AUTHKIT_VERSION: ${{ steps.authkit.outputs.version }}
+          BUILD_TIME: ${{ steps.build.outputs.time }}
         run: |
-          docker build --build-arg AUTHKIT_VERSION --tag cookindex:smoke .
+          docker build --build-arg AUTHKIT_VERSION --build-arg BUILD_VERSION \
+            --build-arg BUILD_NUMBER --build-arg BUILD_TIME --tag cookindex:smoke .
           docker run --detach --rm --name cookindex-smoke --publish 127.0.0.1:18080:8080 cookindex:smoke
           trap 'docker stop cookindex-smoke >/dev/null 2>&1 || true' EXIT
           for attempt in {1..30}; do
@@ -144,6 +157,10 @@ jobs:
             sleep 2
           done
           grep -q 'CookIndex' /tmp/cookindex-smoke.html
+          curl --fail --silent --show-error http://127.0.0.1:18080/about >/tmp/cookindex-about.html
+          grep -Fq "<dd>$BUILD_VERSION</dd>" /tmp/cookindex-about.html
+          grep -Fq "<dd>$BUILD_NUMBER</dd>" /tmp/cookindex-about.html
+          grep -Fq "<time datetime=\"$BUILD_TIME\">" /tmp/cookindex-about.html
 
   publish:
     needs: [validate, test]
@@ -228,6 +245,9 @@ jobs:
           platforms: linux/amd64,linux/arm64
           build-args: |
             AUTHKIT_VERSION=${{ needs.test.outputs.authkit_version }}
+            BUILD_VERSION=${{ needs.validate.outputs.version }}
+            BUILD_NUMBER=${{ github.run_number }}.${{ github.run_attempt }}
+            BUILD_TIME=${{ needs.test.outputs.build_time }}
           pull: true
           outputs: type=oci,dest=${{ runner.temp }}/release-image,tar=false
           labels: ${{ steps.meta.outputs.labels }}

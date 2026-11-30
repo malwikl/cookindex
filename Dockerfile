@@ -8,7 +8,7 @@ COPY internal/ internal/
 RUN CGO_ENABLED=0 go build -trimpath -o /out/cookindex ./cmd/cookindex
 
 FROM python:3.13-slim-trixie AS python-build
-COPY requirements.txt requirements.lock /tmp/
+COPY requirements.txt /tmp/
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir \
         -r /tmp/requirements.txt \
@@ -21,7 +21,7 @@ RUN apt-get update \
     && install -d -o 10001 -g 10001 /data
 COPY --from=go-build /out/cookindex /usr/local/bin/cookindex
 COPY --from=python-build /opt/venv /opt/venv
-COPY LICENSE THIRD_PARTY_NOTICES.md go.mod requirements.lock /usr/share/doc/cookindex/
+COPY LICENSE THIRD_PARTY_NOTICES.md go.mod requirements.txt /usr/share/doc/cookindex/
 COPY licenses/ /usr/share/doc/cookindex/licenses/
 COPY internal/app/web/epilogue-OFL.txt /usr/share/doc/cookindex/web/
 COPY internal/app/web/pwa/BOOTSTRAP-LICENSE.txt /usr/share/doc/cookindex/web/pwa/

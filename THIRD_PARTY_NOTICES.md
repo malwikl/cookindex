@@ -20,7 +20,7 @@ The components below retain their upstream licenses and copyright notices.
 ## Python and container components
 
 - [recipe-scrapers](https://pypi.org/project/recipe-scrapers/15.14.0/) v15.14.0 extracts structured recipe data, © 2015 The recipe-scrapers contributors. [MIT license](licenses/python/recipe-scrapers/LICENSE)
-- [requirements.lock](requirements.lock) records the Python dependency versions. [licenses/python](licenses/python/) contains package notices. Python and Debian components in the Docker base images retain their own license terms and notices. The image preserves Python package metadata. The PyPI lxml wheels bundle XML libraries under their respective licenses, documented in the included lxml `LICENSES.txt`. [Python license](https://docs.python.org/3/license.html)
+- [requirements.txt](requirements.txt) records the Python dependency versions. [licenses/python](licenses/python/) contains package notices. Python and Debian components in the Docker base images retain their own license terms and notices. The image preserves Python package metadata. The PyPI lxml wheels bundle XML libraries under their respective licenses, documented in the included lxml `LICENSES.txt`. [Python license](https://docs.python.org/3/license.html)
 
 ## Recipe content
 

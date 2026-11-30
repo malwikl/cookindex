@@ -22,6 +22,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/gen2brain/h265/heic"
@@ -97,11 +98,13 @@ type page struct {
 	Adapt                                    adaptation
 	Groups                                   []categoryGroup
 	LinkImport                               *linkImportPage
+	FolderImport                             *folderImportStatus
 }
 
 type app struct {
-	db          *sql.DB
-	authEnabled bool
+	db           *sql.DB
+	authEnabled  bool
+	folderImport *atomic.Uint64
 }
 
 var views = template.Must(template.New("layout").Funcs(template.FuncMap{
@@ -130,6 +133,7 @@ func Run() {
 	addr := flag.String("addr", "127.0.0.1:8080", "HTTP listen address")
 	path := flag.String("db", "recipes.db", "SQLite database path")
 	importPath := flag.String("import", "", "replace Mela recipes from an archive and exit")
+	importDir := flag.String("import-dir", os.Getenv("COOKINDEX_IMPORT_DIR"), "watch a directory for Mela archives")
 	flag.Parse()
 
 	db, err := sql.Open("sqlite", *path)
@@ -143,6 +147,9 @@ func Run() {
 		log.Fatal(err)
 	}
 	a := app{db: db}
+	if *importDir != "" {
+		a.folderImport = new(atomic.Uint64)
+	}
 	if *importPath != "" {
 		file, err := os.Open(*importPath)
 		if err != nil {
@@ -218,6 +225,7 @@ func Run() {
 	mux.HandleFunc("GET /cook/{key}", a.browse)
 	mux.HandleFunc("GET /photos/{key}/{position}", a.photo)
 	mux.HandleFunc("POST /import", a.upload)
+	mux.HandleFunc("GET /import/status", a.importStatus)
 	mux.HandleFunc("GET /import/link", a.linkImport)
 	mux.HandleFunc("GET /import/link/photo/{id}", a.draftPhoto)
 	mux.HandleFunc("POST /import/link", a.linkExtract)
@@ -263,6 +271,9 @@ func Run() {
 		handler = gate
 	}
 	server := http.Server{Addr: *addr, Handler: protection.Handler(handler), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
+	if *importDir != "" {
+		go a.watchImportFolder(context.Background(), *importDir)
+	}
 	log.Printf("Listening on http://%s", *addr)
 	log.Fatal(server.ListenAndServe())
 }
@@ -382,6 +393,20 @@ func (a app) replace(ctx context.Context, source io.ReaderAt, size int64) (int, 
 	return count, tx.Commit()
 }
 
+func (a app) importMela(ctx context.Context, source, archive string, file io.ReaderAt, size int64) (int, error) {
+	count, err := a.replace(ctx, file, size)
+	if err != nil {
+		logMelaImportError(source, archive, err)
+	} else {
+		log.Printf("Mela import source=%s archive=%q status=success recipes=%d", source, archive, count)
+	}
+	return count, err
+}
+
+func logMelaImportError(source, archive string, err error) {
+	log.Printf("Mela import source=%s archive=%q status=failed error=%q", source, archive, err.Error())
+}
+
 func (a app) browse(w http.ResponseWriter, r *http.Request) {
 	if applyPreferences(w, r) {
 		return
@@ -390,6 +415,22 @@ func (a app) browse(w http.ResponseWriter, r *http.Request) {
 	p := page{Query: q.Get("q"), Category: q.Get("category"), Filter: q.Get("filter"), Imported: q.Get("imported"), Cooking: strings.HasPrefix(r.URL.Path, "/cook/"), Grouped: q.Get("group") == "on" || q.Get("group") == "" && preference(r, "grouping", "on") == "on", AuthEnabled: a.authEnabled}
 	settings(w, r, &p)
 	p.Offline = q.Get("offline-copy") == "1" && r.PathValue("key") != ""
+	if a.folderImport != nil {
+		status := a.folderImportStatus()
+		if status.Active {
+			w.Header().Set("Cache-Control", "no-store")
+			if p.Offline {
+				http.Error(w, translate(p.Lang, "Importing recipes…"), http.StatusServiceUnavailable)
+				return
+			}
+			p.FolderImport = &status
+			render(w, p)
+			return
+		}
+		if !p.Offline {
+			p.FolderImport = &status
+		}
+	}
 	p.Adapt, p.UnitChoice = recipeAdaptation(q, p.Lang, r.Header.Get("Accept-Language"))
 	load := a.load
 	if p.Offline {
@@ -535,19 +576,20 @@ func (a app) photo(w http.ResponseWriter, r *http.Request) {
 func (a app) upload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxUpload+(1<<20))
 	if err := r.ParseMultipartForm(1 << 20); err != nil {
+		logMelaImportError("ui", "", fmt.Errorf("read upload: %w", err))
 		a.uploadError(w, r, "Could not read the upload. Choose a Mela archive under 512 MiB.")
 		return
 	}
 	defer r.MultipartForm.RemoveAll()
 	file, header, err := r.FormFile("archive")
 	if err != nil {
+		logMelaImportError("ui", "", fmt.Errorf("open uploaded archive: %w", err))
 		a.uploadError(w, r, "Choose a .melarecipes archive first.")
 		return
 	}
 	defer file.Close()
-	count, err := a.replace(r.Context(), file, header.Size)
+	count, err := a.importMela(r.Context(), "ui", header.Filename, file, header.Size)
 	if err != nil {
-		log.Print(err)
 		a.uploadError(w, r, "Import failed. Check the archive and try again.")
 		return
 	}

@@ -7,6 +7,7 @@ services:
       - "${COOKINDEX_PORT:-8080}:8080"
     volumes:
       - "${COOKINDEX_DATA_DIR:-cookindex-data}:/data"
+      - "${COOKINDEX_IMPORT_DIR:-cookindex-import}:/import"
     environment:
       COOKINDEX_AUTH_MODE: "${COOKINDEX_AUTH_MODE:-none}"
       COOKINDEX_AUTH_BOOTSTRAP_CODE: "${COOKINDEX_AUTH_BOOTSTRAP_CODE:-}"
@@ -30,3 +31,4 @@ services:
 
 volumes:
   cookindex-data:
+  cookindex-import:

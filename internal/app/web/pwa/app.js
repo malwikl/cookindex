@@ -144,7 +144,7 @@
 
   let navigation;
   let submitting = false;
-  const appPath = /^\/(?:$|offline$|import\/link$|(?:recipes|cook)\/[A-Za-z0-9_-]+(?:\/(?:edit|delete))?$)/;
+  const appPath = /^\/(?:$|about$|offline$|import\/link$|(?:recipes|cook)\/[A-Za-z0-9_-]+(?:\/(?:edit|delete))?$)/;
 
   const collectionPositions = new Map();
   const lastSelectedRecipes = new Map();

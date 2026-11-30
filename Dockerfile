@@ -5,8 +5,14 @@ COPY go.mod go.sum ./
 COPY cmd/ cmd/
 COPY internal/ internal/
 ARG AUTHKIT_VERSION=latest
-RUN go get "github.com/malwikl/authkit@${AUTHKIT_VERSION}" \
-    && CGO_ENABLED=0 go build -trimpath -o /out/cookindex ./cmd/cookindex
+ARG BUILD_VERSION=dev
+ARG BUILD_NUMBER=local
+ARG BUILD_TIME
+RUN build_time="${BUILD_TIME:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" \
+    && go get "github.com/malwikl/authkit@${AUTHKIT_VERSION}" \
+    && CGO_ENABLED=0 go build -trimpath \
+        -ldflags="-X github.com/malwikl/cookindex/internal/app.buildVersion=${BUILD_VERSION} -X github.com/malwikl/cookindex/internal/app.buildNumber=${BUILD_NUMBER} -X github.com/malwikl/cookindex/internal/app.buildTime=${build_time}" \
+        -o /out/cookindex ./cmd/cookindex
 
 FROM python:3.13-slim-trixie AS python-build
 COPY requirements.txt /tmp/

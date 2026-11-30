@@ -57,6 +57,7 @@ input[type="search"], select {
 .import input { max-width: 100%; }
 .import button { justify-self: start; }
 .notice { padding: .65rem clamp(1rem, 4vw, 3rem); background: var(--wash); }
+.about { max-width: 48rem; margin-inline: auto; padding: 1rem clamp(1rem, 4vw, 3rem); }
 .error { background: var(--error-background); color: var(--error-text); }
 .hierarchy, .collection, .detail { min-width: 0; }
 .collection, .reading, .ingredients-pane { padding: clamp(1rem, 2vw, 2rem); }

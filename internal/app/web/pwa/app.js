@@ -225,6 +225,54 @@
     rememberRecipe();
   }
 
+  let folderImport;
+  function watchFolderImport() {
+    folderImport?.abort();
+    const progress = document.querySelector("[data-folder-import]");
+    if (!progress) return;
+
+    folderImport = new AbortController();
+    const {signal} = folderImport;
+    const recipes = document.querySelector("[data-recipe-screen]");
+    const renderedRevision = Number(progress.dataset.folderImport);
+    const collectionURL = new URL(progress.dataset.collectionUrl, location.origin);
+
+    async function check() {
+      try {
+        const status = await fetch("/import/status", {cache: "no-store", signal});
+        if (status.ok && !status.redirected) {
+          const {revision, active} = await status.json();
+          if (signal.aborted) return;
+          if (active || revision !== renderedRevision) {
+            if (recipes) recipes.hidden = true;
+            progress.hidden = false;
+          }
+          if (!active && !progress.hidden) {
+            // Fetch the collection directly. A navigation request can return the
+            // service worker's offline page if the connection drops.
+            const response = await fetch(collectionURL, {cache: "no-store", signal});
+            if (response.ok && !response.redirected) {
+              const incoming = new DOMParser().parseFromString(await response.text(), "text/html");
+              const refreshed = incoming.querySelector("[data-folder-import]");
+              if (signal.aborted) return;
+              if (refreshed?.hidden && incoming.querySelector("[data-recipe-screen] .collection")) {
+                replaceView(incoming, collectionURL, "replace");
+                return;
+              }
+            }
+          }
+        }
+      } catch {
+        // Keep showing the current view until the live collection is available.
+      }
+      if (!signal.aborted) setTimeout(check, 1000);
+    }
+    check();
+  }
+
+  document.addEventListener("appview", watchFolderImport);
+  watchFolderImport();
+
   async function navigate(url, historyMode, keepListFocus = false) {
     document.dispatchEvent(new Event("appnavigation"));
     navigation?.abort();

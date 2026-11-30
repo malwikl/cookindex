@@ -97,6 +97,8 @@ jobs:
   test:
     needs: validate
     runs-on: ubuntu-24.04
+    outputs:
+      authkit_version: ${{ steps.authkit.outputs.version }}
     permissions:
       contents: read
     steps:
@@ -108,6 +110,13 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Resolve latest AuthKit release
+        id: authkit
+        run: |
+          set -euo pipefail
+          go get github.com/malwikl/authkit@latest
+          authkit_version="$(go list -m -f '{{.Version}}' github.com/malwikl/authkit)"
+          echo "version=$authkit_version" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -124,8 +133,10 @@ jobs:
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o /tmp/cookindex-amd64 ./cmd/cookindex
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/cookindex-arm64 ./cmd/cookindex
       - name: Build and smoke-test the container
+        env:
+          AUTHKIT_VERSION: ${{ steps.authkit.outputs.version }}
         run: |
-          docker build --tag cookindex:smoke .
+          docker build --build-arg AUTHKIT_VERSION --tag cookindex:smoke .
           docker run --detach --rm --name cookindex-smoke --publish 127.0.0.1:18080:8080 cookindex:smoke
           trap 'docker stop cookindex-smoke >/dev/null 2>&1 || true' EXIT
           for attempt in {1..30}; do
@@ -215,6 +226,8 @@ jobs:
           context: .
           file: Dockerfile
           platforms: linux/amd64,linux/arm64
+          build-args: |
+            AUTHKIT_VERSION=${{ needs.test.outputs.authkit_version }}
           pull: true
           outputs: type=oci,dest=${{ runner.temp }}/release-image,tar=false
           labels: ${{ steps.meta.outputs.labels }}
@@ -294,6 +307,7 @@ jobs:
           VERSION: ${{ needs.validate.outputs.version }}
           DIGEST: ${{ steps.publish-image.outputs.digest }}
           SHA: ${{ needs.validate.outputs.source_sha }}
+          AUTHKIT_VERSION: ${{ needs.test.outputs.authkit_version }}
           PLATFORMS: linux/amd64, linux/arm64
           LATEST: ${{ steps.latest.outputs.update }}
           PRERELEASE: ${{ needs.validate.outputs.prerelease }}
@@ -305,6 +319,7 @@ jobs:
             if [[ "$LATEST" == true ]]; then printf -- '- Stable alias: `%s:latest`\n' "$IMAGE"; fi
             printf -- '- Digest: `%s`\n' "$DIGEST"
             printf -- '- Source commit: `%s`\n' "$SHA"
+            printf -- '- AuthKit: `%s`\n' "$AUTHKIT_VERSION"
             printf -- '- Platforms: `%s`\n' "$PLATFORMS"
             printf -- '- Pre-release: `%s`\n' "$PRERELEASE"
           } >> "$GITHUB_STEP_SUMMARY"

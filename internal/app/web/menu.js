@@ -4,31 +4,6 @@
     lifecycle?.abort();
     lifecycle = new AbortController();
     const {signal} = lifecycle;
-    const folderProgress = document.querySelector("[data-folder-import]");
-    if (folderProgress) {
-      const recipes = document.querySelector("[data-recipe-screen]");
-      const renderedRevision = Number(folderProgress.dataset.folderImport);
-      async function checkFolderImport() {
-        try {
-          const response = await fetch("/import/status", {cache: "no-store", signal});
-          if (response.ok && !response.redirected) {
-            const {revision, active} = await response.json();
-            if (signal.aborted) return;
-            if (active) {
-              if (recipes) recipes.hidden = true;
-              folderProgress.hidden = false;
-            } else if (revision !== renderedRevision || !folderProgress.hidden) {
-              location.replace(folderProgress.dataset.collectionUrl);
-              return;
-            }
-          }
-        } catch {
-          // Keep the last known view and retry if the connection drops.
-        }
-        if (!signal.aborted) setTimeout(checkFolderImport, 1000);
-      }
-      checkFolderImport();
-    }
     for (const form of document.querySelectorAll("[data-import-form]")) {
       const progressBox = form.querySelector("[data-import-progress]");
       const progress = progressBox.querySelector("progress");

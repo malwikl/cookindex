@@ -1,0 +1,75 @@
+{{define "cookbooks"}}
+{{$lang := .Lang}}
+<main class="about cookbook-manager">
+  <p><a href="/">{{t $lang "Back to collection"}}</a></p>
+  <h1>{{t $lang "Cookbooks"}}</h1>
+  <ul>
+    {{range .Cookbooks.Books}}
+    <li><a href="/?cookbook={{.ID}}">{{.Name}}</a> · <a href="/cookbooks?book={{.ID}}">{{t $lang "Manage cookbook"}}</a></li>
+    {{end}}
+  </ul>
+  <form method="post" action="/cookbooks">
+    <label>{{t $lang "New cookbook"}} <input name="name" required maxlength="100"></label>
+    <button class="button" name="action" value="create">{{t $lang "Create"}}</button>
+  </form>
+  {{with .Cookbooks.Current}}
+  {{$book := .}}
+  <h2>{{.Name}}</h2>
+  <form method="post" action="/cookbooks">
+    <input type="hidden" name="book" value="{{.ID}}">
+    <label>{{t $lang "Cookbook name"}} <input name="name" value="{{.Name}}" required maxlength="100"></label>
+    <button class="button" name="action" value="rename">{{t $lang "Rename"}}</button>
+    <button class="button" name="action" value="delete" formnovalidate>{{t $lang "Delete cookbook"}}</button>
+  </form>
+  <h3>{{t $lang "Sections"}}</h3>
+  <ol>
+    {{range .Sections}}
+    <li><form method="post" action="/cookbooks">
+      <input type="hidden" name="book" value="{{$book.ID}}">
+      <input type="hidden" name="section" value="{{.ID}}">
+      <label>{{t $lang "Section name"}} <input name="name" value="{{.Name}}" required maxlength="100"></label>
+      <button class="button" name="action" value="rename-section">{{t $lang "Rename"}}</button>
+      <button class="button" name="action" value="up" formnovalidate aria-label="{{t $lang "Move section up"}}">↑</button>
+      <button class="button" name="action" value="down" formnovalidate aria-label="{{t $lang "Move section down"}}">↓</button>
+      <button class="button" name="action" value="delete-section" formnovalidate>{{t $lang "Delete section"}}</button>
+    </form></li>
+    {{end}}
+  </ol>
+  <form method="post" action="/cookbooks">
+    <input type="hidden" name="book" value="{{.ID}}">
+    <label>{{t $lang "New section"}} <input name="name" required maxlength="100"></label>
+    <button class="button" name="action" value="add-section">{{t $lang "Create"}}</button>
+  </form>
+  <h3>{{t $lang "Recipes"}}</h3>
+  {{if $.Entries}}
+  <form method="post" action="/cookbooks">
+    <input type="hidden" name="book" value="{{.ID}}">
+    <label>{{t $lang "Recipe"}} <select name="recipe" required>
+      {{range $.Entries}}<option value="{{.Key}}">{{.Title}}</option>{{end}}
+    </select></label>
+    <label>{{t $lang "Section"}} <select name="section">
+      <option value="0">{{t $lang "Unsectioned"}}</option>
+      {{range .Sections}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+    </select></label>
+    <button class="button" name="action" value="place">{{t $lang "Add or move recipe"}}</button>
+  </form>
+  {{end}}
+  <ul>
+    {{range $.Cookbooks.Recipes}}
+    {{$current := index $.Cookbooks.Members .Key}}
+    <li><form method="post" action="/cookbooks">
+      <input type="hidden" name="book" value="{{$book.ID}}">
+      <input type="hidden" name="recipe" value="{{.Key}}">
+      <a href="/recipes/{{.Key}}?cookbook={{$book.ID}}">{{.Title}}</a>
+      <label>{{t $lang "Section"}} <select name="section">
+        <option value="0">{{t $lang "Unsectioned"}}</option>
+        {{range $book.Sections}}<option value="{{.ID}}" {{if eq .ID $current}}selected{{end}}>{{.Name}}</option>{{end}}
+      </select></label>
+      <button class="button" name="action" value="place">{{t $lang "Move recipe"}}</button>
+      <button class="button" name="action" value="remove">{{t $lang "Remove from cookbook"}}</button>
+    </form></li>
+    {{end}}
+  </ul>
+  {{end}}
+</main>
+{{end}}

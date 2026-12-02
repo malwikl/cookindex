@@ -22,6 +22,9 @@
   {{else if eq . "heading"}}<path d="M5 5v14m0-7h8m0-7v14m3-2 2-2v5m-2 0h5"/>
   {{else if eq . "search"}}<path d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 5 5"/>
   {{else if eq . "clock"}}<path d="M12 8v4l3 2m5-2a8 8 0 1 1-16 0 8 8 0 1 1 16 0"/>
+  {{else if eq . "plus"}}<path d="M12 5v14M5 12h14"/>
+  {{else if eq . "language"}}<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+  {{else if eq . "help"}}<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/>
   {{end}}
 </svg>
 {{end}}
@@ -32,6 +35,12 @@
         <li><a href="{{.CollectionViewURL "recent"}}" {{if eq .Filter "recent"}}aria-current="page"{{end}}>{{t .Lang "Recent"}}</a></li>
         <li><a href="{{.CollectionViewURL "want"}}" {{if eq .Filter "want"}}aria-current="page"{{end}}>{{t .Lang "Want to cook"}}</a></li>
         <li><a href="/offline">{{t .Lang "Offline"}}</a></li>
+      </ul>
+      <ul class="category-nav" aria-label="{{t .Lang "Recipe origin"}}">
+        <li><a href="{{.OriginURL ""}}" {{if not .Origin}}aria-current="true"{{end}}>{{t .Lang "All origins"}}</a></li>
+        <li><a href="{{.OriginURL "own"}}" {{if eq .Origin "own"}}aria-current="true"{{end}}>{{t .Lang "Created manually"}}</a></li>
+        <li><a href="{{.OriginURL "link"}}" {{if eq .Origin "link"}}aria-current="true"{{end}}>{{t .Lang "Imported from link"}}</a></li>
+        <li><a href="{{.OriginURL "mela"}}" {{if eq .Origin "mela"}}aria-current="true"{{end}}>{{t .Lang "Imported from archive"}}</a></li>
       </ul>
       <ul class="category-nav">
         {{range .Categories}}<li><a href="{{$.CategoryURL .}}" {{if eq $.Category .}}aria-current="page"{{end}}>{{.}}</a></li>{{end}}
@@ -69,6 +78,8 @@
 </details>
 {{end}}
 {{define "browse-fields"}}
+  {{if .Origin}}<input type="hidden" name="origin" value="{{.Origin}}">{{end}}
+  {{if .CookbookID}}<input type="hidden" name="cookbook" value="{{.CookbookID}}">{{end}}
   {{if .Category}}<input type="hidden" name="category" value="{{.Category}}">{{end}}
   {{if .Filter}}<input type="hidden" name="filter" value="{{.Filter}}">{{end}}
   {{if .Grouped}}<input type="hidden" name="group" value="on">{{end}}
@@ -159,6 +170,7 @@
       </form>
     </details>
     <a class="option-row" href="/export" download>{{template "action-icon" "download"}}<span>{{t .Lang "Export all recipes"}}</span></a>
+    <a class="option-row" href="/cookbooks">{{template "action-icon" "library"}}<span>{{t .Lang "Cookbooks"}}</span></a>
     <label class="option-row">
       {{template "action-icon" "group"}}<span>{{t .Lang "Group by category"}}</span>
       <input type="checkbox" role="switch" data-grouping-url="{{.GroupingURL}}" {{if .Grouped}}checked{{end}}>
@@ -167,7 +179,7 @@
       {{template "action-icon" "moon"}}<span>{{t .Lang "Dark mode"}}</span><span class="option-switch" aria-hidden="true"></span>
     </button>
     <label class="option-row language-option">
-      <span>{{t .Lang "Language"}}</span>
+      {{template "action-icon" "language"}}<span>{{t .Lang "Language"}}</span>
       <select data-language-select>
         <option value="auto" {{if eq .LanguageChoice "auto"}}selected{{end}}>AUTO</option>
         <option value="de" {{if eq .LanguageChoice "de"}}selected{{end}}>DE</option>
@@ -175,7 +187,7 @@
       </select>
     </label>
     <label class="option-row language-option" data-font-setting hidden>
-      <span>{{t .Lang "Text size"}}</span>
+      {{template "action-icon" "heading"}}<span>{{t .Lang "Text size"}}</span>
       <select data-font-scale aria-keyshortcuts="+ - 0">
         <option value="80">80%</option>
         <option value="90">90%</option>
@@ -190,7 +202,8 @@
     </label>
     <button type="button" class="option-row" hidden data-install>{{template "action-icon" "download"}}<span>{{t .Lang "Install app"}}</span></button>
     <a class="option-row" href="https://github.com/malwikl/cookindex/blob/main/THIRD_PARTY_NOTICES.md"><span>{{t .Lang "Licenses"}}</span></a>
-    <a class="option-row" href="/about"><span>{{t .Lang "Help & About"}}</span></a>
+    <a class="option-row" href="/about">{{template "action-icon" "help"}}<span>{{t .Lang "Help & About"}}</span></a>
+    <a class="option-row" href="{{.ReleaseURL}}"><span>{{t .Lang "Release version"}}: {{.Version}}</span></a>
   </div>
 </details>
 {{end}}
@@ -228,6 +241,8 @@
 {{if .Offline}}<p class="notice" role="status"><a href="/offline">{{t $lang "Offline recipes"}}</a></p>{{end}}
 {{if .About}}
   {{template "about" .}}
+{{else if .Cookbooks}}
+  {{template "cookbooks" .}}
 {{else if .LinkImport}}
   {{template "link-import" .}}
 {{else if .Cooking}}
@@ -299,6 +314,7 @@
       </form>
     {{end}}
     <div class="actions">
+      {{if not .Offline}}<a class="button toolbar-icon-button" href="/recipes/new" aria-label="{{t $lang "Create new recipe"}}" title="{{t $lang "Create new recipe"}}">{{template "action-icon" "plus"}}</a>{{end}}
       {{template "timer" .}}
       {{if not .Offline}}{{template "options" .}}{{end}}
     </div>
@@ -307,15 +323,18 @@
   {{if .Imported}}<p class="notice" role="status">{{printf (t $lang "Imported %s recipes.") .Imported}}</p>{{end}}
   <main class="library {{if .Selected}}selected{{end}}">
     {{if not .Offline}}<section class="collection" data-list-url="{{.ListURL}}" tabindex="0" aria-label="{{t $lang "Recipe collection"}}">
+      {{with .Cookbook}}
+      <div class="notice"><strong>{{.Name}}</strong> · <a href="/cookbooks?book={{.ID}}">{{t $lang "Manage cookbook"}}</a> · <a href="/">{{t $lang "Back to collection"}}</a></div>
+      {{end}}
       <div class="collection-results">
       {{if .Entries}}
         <p class="visually-hidden">{{t $lang "Recipe shortcuts: Up and Down to switch recipes, Enter to open, Escape to close."}}</p>
         {{if .CanGroup}}
           {{range .Groups}}
-          <section class="category-group">
+          {{if or .Recipes $.Cookbook}}<section class="category-group">
             <h3>{{.Name}}</h3>
             <ul class="recipe-list">{{range .Recipes}}{{template "recipe-card" ($.Card .)}}{{end}}</ul>
-          </section>
+          </section>{{end}}
           {{end}}
         {{else}}
           <ul class="recipe-list">{{range .Entries}}{{template "recipe-card" ($.Card .)}}{{end}}</ul>
@@ -323,7 +342,7 @@
       {{else}}
         <div class="empty">
           <h3>{{t $lang "No recipes found."}}</h3>
-          {{if or .Query .Category .Filter}}
+          {{if or .Query .Category .Filter .Origin .Cookbook}}
           <p>{{t $lang "Try a different search or clear the filters."}} <a href="/">{{t $lang "Clear filters"}}</a></p>
           {{else}}
           <p>{{t $lang "Create a recipe or upload a Mela archive to get started."}}</p>

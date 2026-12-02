@@ -58,6 +58,12 @@ input[type="search"], select {
 .import button { justify-self: start; }
 .notice { padding: .65rem clamp(1rem, 4vw, 3rem); background: var(--wash); }
 .about { max-width: 48rem; margin-inline: auto; padding: 1rem clamp(1rem, 4vw, 3rem); }
+.shortcut-table { width: 100%; margin-block: 1rem; border-collapse: collapse; }
+.shortcut-table caption { font-weight: bold; text-align: start; }
+.shortcut-table th, .shortcut-table td { padding: .5rem; text-align: start; vertical-align: top; }
+.cookbook-manager form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-block: .5rem; }
+.cookbook-manager select { max-inline-size: min(100%, 22rem); }
+.options-panel .toolbar-icon { inline-size: 1.5rem; block-size: 1.5rem; }
 .error { background: var(--error-background); color: var(--error-text); }
 .hierarchy, .collection, .detail { min-width: 0; }
 .collection, .reading, .ingredients-pane { padding: clamp(1rem, 2vw, 2rem); }
@@ -659,20 +665,16 @@ body[data-offline] .library.selected { grid-template-columns: minmax(0, 1fr); }
 .theme-toggle[aria-checked="true"] .option-switch::before { background: var(--primary-text); }
 .options-panel .language-option {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 6rem);
-}
-.language-option > span {
-  padding-inline-start: min(1.9rem, 9vw);
-  overflow-wrap: anywhere;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 6rem);
 }
 .options-panel .language-option select { max-inline-size: 100%; }
 .options-panel .option-row > span { overflow-wrap: anywhere; }
 @container (max-width: 12rem) {
   .options-panel .language-option {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     gap: .3rem;
   }
-  .language-option > span { padding-inline-start: 0; }
+  .language-option select { grid-column: 2; }
 }
 
 .options-panel input[data-grouping-url] {

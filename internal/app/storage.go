@@ -17,6 +17,17 @@ func initializeDB(db *sql.DB) error {
 			recipe TEXT NOT NULL, position INTEGER NOT NULL, data BLOB NOT NULL,
 			PRIMARY KEY (recipe, position)
 		);
+		CREATE TABLE IF NOT EXISTS cookbooks (
+			id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL
+		);
+		CREATE TABLE IF NOT EXISTS cookbook_sections (
+			id INTEGER PRIMARY KEY AUTOINCREMENT, cookbook INTEGER NOT NULL,
+			name TEXT NOT NULL, position INTEGER NOT NULL
+		);
+		CREATE TABLE IF NOT EXISTS cookbook_recipes (
+			cookbook INTEGER NOT NULL, recipe TEXT NOT NULL, section INTEGER,
+			PRIMARY KEY (cookbook, recipe)
+		);
 	`)
 	if err != nil {
 		return err

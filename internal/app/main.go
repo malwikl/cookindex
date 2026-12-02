@@ -114,6 +114,10 @@ type page struct {
 	LinkImport                               *linkImportPage
 	FolderImport                             *folderImportStatus
 	About                                    *buildInfo
+	Origin                                   string
+	CookbookID                               string
+	Cookbooks                                *cookbookPage
+	Cookbook                                 *cookbook
 }
 
 type app struct {
@@ -142,7 +146,7 @@ var views = template.Must(template.New("layout").Funcs(template.FuncMap{
 		}
 		return numbers
 	},
-}).Parse(markup + importTemplate + aboutTemplate))
+}).Parse(markup + importTemplate + aboutTemplate + cookbookTemplate))
 
 func Run() {
 	addr := flag.String("addr", "127.0.0.1:8080", "HTTP listen address")
@@ -225,6 +229,8 @@ func Run() {
 		_, _ = io.WriteString(w, "ok\n")
 	})
 	mux.HandleFunc("GET /{$}", a.browse)
+	mux.HandleFunc("GET /cookbooks", a.cookbooks)
+	mux.HandleFunc("POST /cookbooks", a.changeCookbooks)
 	mux.HandleFunc("GET /about", func(w http.ResponseWriter, r *http.Request) {
 		if applyPreferences(w, r) {
 			return
@@ -413,6 +419,10 @@ func (a app) replace(ctx context.Context, source io.ReaderAt, size int64) (int, 
 	if len(seen) == 0 {
 		return 0, errors.New("the archive contains no .melarecipe files")
 	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM cookbook_recipes
+		WHERE NOT EXISTS (SELECT 1 FROM recipes WHERE key = cookbook_recipes.recipe)`); err != nil {
+		return 0, err
+	}
 	return count, tx.Commit()
 }
 
@@ -436,6 +446,11 @@ func (a app) browse(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	p := page{Query: q.Get("q"), Category: q.Get("category"), Filter: q.Get("filter"), Imported: q.Get("imported"), Cooking: strings.HasPrefix(r.URL.Path, "/cook/"), Grouped: q.Get("group") == "on" || q.Get("group") == "" && preference(r, "grouping", "on") == "on", AuthEnabled: a.authEnabled}
+	switch q.Get("origin") {
+	case "own", "link", "mela":
+		p.Origin = q.Get("origin")
+	}
+	p.CookbookID = q.Get("cookbook")
 	settings(w, r, &p)
 	p.Offline = q.Get("offline-copy") == "1" && r.PathValue("key") != ""
 	if a.folderImport != nil {
@@ -460,6 +475,10 @@ func (a app) browse(w http.ResponseWriter, r *http.Request) {
 		load = a.loadOfflineRecipe
 	}
 	if err := load(r.Context(), &p, r.PathValue("key")); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			http.NotFound(w, r)
+			return
+		}
 		log.Print(err)
 		http.Error(w, translate(p.Lang, "Could not read the recipe collection"), http.StatusInternalServerError)
 		return
@@ -492,6 +511,14 @@ func (a app) loadOfflineRecipe(ctx context.Context, p *page, key string) error {
 }
 
 func (a app) load(ctx context.Context, p *page, key string) error {
+	var membership map[string]int64
+	if p.CookbookID != "" {
+		book, members, err := a.readCookbook(ctx, p.CookbookID)
+		if err != nil {
+			return err
+		}
+		p.Cookbook, membership = &book, members
+	}
 	rows, err := a.db.QueryContext(ctx, "SELECT key, data, photos, origin FROM recipes")
 	if err != nil {
 		return err
@@ -510,6 +537,14 @@ func (a app) load(ctx context.Context, p *page, key string) error {
 		}
 		if e.Key == key {
 			p.Selected = &e
+		}
+		if p.Cookbook != nil {
+			if _, ok := membership[e.Key]; !ok {
+				continue
+			}
+		}
+		if p.Origin != "" && e.Origin != p.Origin {
+			continue
 		}
 		matchesCategory := p.Category == ""
 		uncategorized := true
@@ -550,7 +585,19 @@ func (a app) load(ctx context.Context, p *page, key string) error {
 		}
 		return left < right
 	})
-	if p.Grouped && len(p.Entries) > 1 && p.Category == "" && p.Filter != "recent" && p.Filter != "uncategorized" {
+	if p.Cookbook != nil {
+		p.CanGroup = true
+		sections := map[int64]int{0: 0}
+		p.Groups = []categoryGroup{{Name: translate(p.Lang, "Unsectioned")}}
+		for _, section := range p.Cookbook.Sections {
+			sections[section.ID] = len(p.Groups)
+			p.Groups = append(p.Groups, categoryGroup{Name: section.Name})
+		}
+		for _, e := range p.Entries {
+			index := sections[membership[e.Key]]
+			p.Groups[index].Recipes = append(p.Groups[index].Recipes, e)
+		}
+	} else if p.Grouped && len(p.Entries) > 1 && p.Category == "" && p.Filter != "recent" && p.Filter != "uncategorized" {
 		p.Groups = groupRecipes(p.Entries, p.Categories, translate(p.Lang, "Uncategorized"))
 		for _, group := range p.Groups {
 			if len(group.Recipes) < len(p.Entries) {

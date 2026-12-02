@@ -242,5 +242,8 @@ func (a app) removeRecipe(ctx context.Context, key string) error {
 	if _, err := tx.ExecContext(ctx, "DELETE FROM photos WHERE recipe = ?", key); err != nil {
 		return err
 	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM cookbook_recipes WHERE recipe = ?", key); err != nil {
+		return err
+	}
 	return tx.Commit()
 }

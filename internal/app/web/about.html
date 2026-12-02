@@ -6,24 +6,26 @@
   <p>{{t $lang "CookIndex is a self-hosted recipe collection. Import a Mela archive, paste a recipe link, or create a recipe yourself. Find recipes in your collection, adjust portions, and follow the instructions with a timer in cooking mode."}}</p>
 
   <h2>{{t $lang "Keyboard shortcuts"}}</h2>
-  <dl>
-    <dt><kbd>↑</kbd> / <kbd>↓</kbd></dt>
-    <dd>{{t $lang "Browse recipes or move through an open menu."}}</dd>
-    <dt><kbd>K</kbd> / <kbd>C</kbd></dt>
-    <dd>{{t $lang "Start cooking the selected recipe."}}</dd>
-    <dt><kbd>←</kbd> / <kbd>→</kbd> · <kbd>{{t $lang "Home key"}}</kbd> / <kbd>{{t $lang "End key"}}</kbd></dt>
-    <dd>{{t $lang "Go to the previous or next cooking step, or jump to the first or last step."}}</dd>
-    <dt><kbd>F</kbd> / <kbd>V</kbd></dt>
-    <dd>{{t $lang "Toggle fullscreen in cooking mode."}}</dd>
-    <dt><kbd>T</kbd> · <kbd>Enter</kbd></dt>
-    <dd>{{t $lang "Open or close the cooking timer. Press Enter in the timer form to start it."}}</dd>
-    <dt><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></dt>
-    <dd>{{t $lang "Use the arrow keys to switch timer fields or adjust their values."}}</dd>
-    <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt>
-    <dd>{{t $lang "X exits cooking. With the timer open, X cancels setup, stops the timer, or dismisses its alarm. Esc closes a view or menu, or dismisses the alarm."}}</dd>
-    <dt><kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd></dt>
-    <dd>{{t $lang "Increase, decrease, or reset the text size."}}</dd>
-  </dl>
+  <table class="shortcut-table">
+    <caption>{{t $lang "Recipe collection"}}</caption>
+    <tr><th scope="row"><kbd>↑</kbd> / <kbd>↓</kbd></th><td>{{t $lang "Browse recipes or move through an open menu."}}</td></tr>
+    <tr><th scope="row"><kbd>K</kbd> / <kbd>C</kbd></th><td>{{t $lang "Start cooking the selected recipe."}}</td></tr>
+    <tr><th scope="row"><kbd>Esc</kbd></th><td>{{t $lang "Close the recipe or menu, or dismiss the timer alarm."}}</td></tr>
+    <tr><th scope="row"><kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd></th><td>{{t $lang "Increase, decrease, or reset the text size."}}</td></tr>
+  </table>
+  <table class="shortcut-table">
+    <caption>{{t $lang "Cooking mode"}}</caption>
+    <tr><th scope="row"><kbd>←</kbd> / <kbd>→</kbd> · <kbd>{{t $lang "Home key"}}</kbd> / <kbd>{{t $lang "End key"}}</kbd></th><td>{{t $lang "Go to the previous or next cooking step, or jump to the first or last step."}}</td></tr>
+    <tr><th scope="row"><kbd>F</kbd> / <kbd>V</kbd></th><td>{{t $lang "Toggle fullscreen in cooking mode."}}</td></tr>
+    <tr><th scope="row"><kbd>X</kbd> / <kbd>Esc</kbd></th><td>{{t $lang "Exit cooking"}}</td></tr>
+    <tr><th scope="row"><kbd>T</kbd></th><td>{{t $lang "Open or close the cooking timer."}}</td></tr>
+  </table>
+  <table class="shortcut-table">
+    <caption>{{t $lang "Timer"}}</caption>
+    <tr><th scope="row"><kbd>Enter</kbd></th><td>{{t $lang "Start the timer from the timer form."}}</td></tr>
+    <tr><th scope="row"><kbd>←</kbd> / <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd></th><td>{{t $lang "Use the arrow keys to switch timer fields or adjust their values."}}</td></tr>
+    <tr><th scope="row"><kbd>X</kbd></th><td>{{t $lang "Cancel setup, stop the timer, or dismiss the alarm."}}</td></tr>
+  </table>
 
   <h2>{{t $lang "Build information"}}</h2>
   <dl>

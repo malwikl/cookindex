@@ -3,13 +3,36 @@ package app
 import (
 	"math"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 )
 
+var releaseVersion = regexp.MustCompile(`^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?$`)
+
+func (p page) Version() string { return buildVersion }
+
+func (p page) ReleaseURL() string {
+	const releases = "https://github.com/malwikl/cookindex/releases"
+	if releaseVersion.MatchString(buildVersion) {
+		return releases + "/tag/v" + strings.TrimPrefix(buildVersion, "v")
+	}
+	return releases
+}
+
+func (p page) OriginURL(origin string) string {
+	q := p.browseParams()
+	if origin == "" {
+		q.Del("origin")
+	} else {
+		q.Set("origin", origin)
+	}
+	return urlWithQuery("/", q)
+}
+
 func (p page) browseParams() url.Values {
 	q := make(url.Values)
-	for key, value := range map[string]string{"q": p.Query, "category": p.Category, "filter": p.Filter} {
+	for key, value := range map[string]string{"q": p.Query, "category": p.Category, "filter": p.Filter, "origin": p.Origin, "cookbook": p.CookbookID} {
 		if value != "" {
 			q.Set(key, value)
 		}
@@ -65,6 +88,12 @@ func (p page) FilterURL(filter string) string {
 
 func (p page) CollectionViewURL(view string) string {
 	query := make(url.Values)
+	if p.Origin != "" {
+		query.Set("origin", p.Origin)
+	}
+	if p.CookbookID != "" {
+		query.Set("cookbook", p.CookbookID)
+	}
 	if p.Query != "" {
 		query.Set("q", p.Query)
 	}
@@ -186,7 +215,12 @@ func (p page) Card(e entry) recipeCard {
 	if p.Selected == nil && len(p.Entries) > 0 {
 		first := p.Entries[0]
 		if p.CanGroup {
-			first = p.Groups[0].Recipes[0]
+			for _, group := range p.Groups {
+				if len(group.Recipes) > 0 {
+					first = group.Recipes[0]
+					break
+				}
+			}
 		}
 		card.Lead = e.Key == first.Key
 	}

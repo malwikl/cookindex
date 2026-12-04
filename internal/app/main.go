@@ -19,10 +19,12 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"sort"
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/gen2brain/h265/heic"
@@ -300,11 +302,36 @@ func Run() {
 		handler = gate
 	}
 	server := http.Server{Addr: *addr, Handler: protection.Handler(handler), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
-	if *importDir != "" {
-		go a.watchImportFolder(context.Background(), *importDir)
-	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	importDone := make(chan struct{})
+	go func() {
+		defer close(importDone)
+		if *importDir != "" {
+			a.watchImportFolder(ctx, *importDir)
+		}
+	}()
+	shutdownDone := make(chan struct{})
+	go func() {
+		defer close(shutdownDone)
+		<-ctx.Done()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			log.Printf("Shut down HTTP server: %v", err)
+			_ = server.Close()
+		}
+	}()
 	log.Printf("Listening on http://%s", *addr)
-	log.Fatal(server.ListenAndServe())
+	serveErr := server.ListenAndServe()
+	stop()
+	<-shutdownDone
+	<-importDone
+	if !errors.Is(serveErr, http.ErrServerClosed) {
+		log.Print(serveErr)
+		_ = db.Close()
+		os.Exit(1)
+	}
 }
 
 func splitList(value string) []string {

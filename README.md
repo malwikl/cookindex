@@ -133,7 +133,7 @@ cp .env.example .env
 
 The image is served from `ghcr.io/malwikl/cookindex`. After the first image is published, a maintainer must set its GitHub Packages visibility to **Public** so users can pull it without signing in. Users do not need a source checkout.
 
-CookIndex listens on port 8080 inside the container. Set `COOKINDEX_PORT` in `.env` to change the host port. By default, `COOKINDEX_DATA_DIR=cookindex-data` uses a named Docker volume, preserving compatibility with earlier Compose installs. To store data in a host directory instead, set `COOKINDEX_DATA_DIR=./data` or an absolute path, create that directory, and set `COOKINDEX_UID` and `COOKINDEX_GID` to the IDs that own it. Get your IDs with `id -u` and `id -g`; make sure the directory is owned by them, for example `sudo chown -R 1000:1000 data` if both are `1000`. SQLite and uploaded photos persist in the selected storage. The app runs as the configured non-root user, and Compose health-checks the home page.
+CookIndex listens on port 8080 inside the container. Set `COOKINDEX_PORT` in `.env` to change the host port. The default `COOKINDEX_DATA_DIR=cookindex-data` uses the existing named volume at `/data`, with the database at `/data/recipes.db`. To use a host directory, create it, set `COOKINDEX_DATA_DIR=./data` or an absolute path, and match the host owner with `PUID` and `PGID`. SQLite stores recipes and photos in this volume.
 
 Start CookIndex with:
 
@@ -143,9 +143,41 @@ docker compose up -d
 
 Set `COOKINDEX_VERSION=1.2.0` in `.env` to pin a release. Version tags omit the `v` prefix. Pre-release tags such as `2.0.0-beta.1` are also available after publication.
 
+## Container user and storage
+
+Earlier CookIndex images used `10001:10001` by default. For existing data with those IDs, set `PUID=10001` and `PGID=10001` before updating. Compose still recognizes `COOKINDEX_UID` and `COOKINDEX_GID` when the corresponding new variable is unset. Update Compose and the image together. For a custom container database path, set `COOKINDEX_DB_PATH` to the existing SQLite file and prepare its parent directory before startup. For direct Docker deployments that previously passed `-addr` to the image, set `COOKINDEX_ADDR` instead. If rolling back to an image from before the LSIO migration, restore its corresponding Compose configuration.
+
+### User management
+
+Set `PUID` and `PGID` in `.env` to the numeric IDs that should own application data. Fresh installs default to `1000:1000`. Use `id -u` and `id -g` to find your Linux account’s IDs. LSIO maps these IDs to the `abc` account. `TZ` defaults to `UTC`.
+
+### File permissions and storage
+
+`UMASK` defaults to `027`, which gives standard new files mode `0640` and directories mode `0750`. Use `077` for private storage or `007` for collaborative group storage. Application files can use stricter permissions.
+
+- `CHOWN_MODE=auto` initializes new or empty root-owned data directories when needed. Populated data is preserved.
+- `CHOWN_MODE=none` skips application-specific ownership changes and checks access using `abc`.
+- Perform any ownership repairs on the host while the application is stopped. Recursive container-side repair is unavailable.
+
+`APP_DATA_DIR` defaults to `/data` and supports bind mounts and named volumes. Use a dedicated top-level mount when changing the data path. The default `APP_CONFIG_DIR` is `/config`. Both apps are configured through environment variables, so the supplied Compose files leave `/config` unmounted. LSIO manages ownership of `/app`, `/config`, and `/defaults` even with `CHOWN_MODE=none`. Use separate mount paths for externally managed files and secrets.
+
+### Migration and rollback
+
+1. Record the current image tag, mount sources, SQLite path, and storage owner.
+2. Stop the old container and back up the storage directory.
+3. Set `PUID` and `PGID` to the existing owner and use `CHOWN_MODE=auto`. Replace the image and Compose configuration together.
+4. Verify startup, SQLite data, and persistence after a restart. If startup reports an access error, check the permissions on the mount, database, and SQLite sidecars.
+5. For rollback, restore the previous image and its matching Compose configuration. Keep the pre-upgrade backup in case the prior image cannot open the current database.
+
+### Security and releases
+
+LSIO’s root `/init` and s6 supervisor handle initialization and shutdown. The application and HTTP health check run as `abc`. Compose sets `no-new-privileges` and allows 30 seconds for shutdown. Use the standard root initialization mode for this image. Docker `user:`, a read-only root filesystem, `cap_drop: ALL`, and Docker’s additional init are outside the supported Compose configuration.
+
+Renovate proposes pinned LSIO digest, Alpine version, and dependency updates after it is enabled on the repository. The build applies available Alpine security updates. GitHub Actions verifies the application process on both architectures and scans the final images, including inherited packages. Image publication is manual and signs the validated digest with its SBOM and provenance attached. Critical and fixable High findings block publication. Approved exceptions in `.github/container-vulnerability-exceptions.json` identify the advisory, package, rationale, and expiry date.
+
 ### Import folder
 
-Docker mounts the `cookindex-import` named volume at `/import`. To drop archives into a host folder, create it before starting Compose, set `COOKINDEX_IMPORT_DIR=./import` in `.env` (or use an absolute path), and give the configured container user write access. For a native install, start CookIndex with `-import-dir /path/to/import`.
+Docker mounts the `cookindex-import` named volume at `/import`. To drop archives into a host folder, create it before starting Compose, set `COOKINDEX_IMPORT_DIR=./import` in `.env` (or use an absolute path), and give the configured container user write access. The container treats `/import` as external in every ownership mode. A newly created default named import volume starts with `1000:1000`; if you choose other IDs or migrate existing storage, prepare the import mount separately if needed. CookIndex logs a warning if the optional folder is inaccessible. For a native install, start CookIndex with `-import-dir /path/to/import`.
 
 CookIndex checks the folder every 10 seconds and processes regular `.melarecipes` files after their size and modification time stay the same across two scans. Copy large archives under a temporary extension and rename them to `.melarecipes` when the copy finishes. As with the web import, each archive replaces the Mela collection and preserves recipes from other sources. The recipe view shows an import progress indicator while the folder import runs and returns to the collection when it finishes. If several archives are ready in the same scan, CookIndex processes them in filename order. It deletes each archive after the import commits. Failed imports remain in the folder and are reported in the application log.
 

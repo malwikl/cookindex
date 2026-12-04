@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM golang:1.27-trixie AS go-build
+FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS go-build
 RUN apt-get update \
     && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/*
@@ -7,32 +7,32 @@ WORKDIR /src
 COPY go.mod go.sum ./
 COPY cmd/ cmd/
 COPY internal/ internal/
+ARG TARGETOS
+ARG TARGETARCH
 ARG AUTHKIT_VERSION=latest
 ARG BUILD_VERSION=dev
 ARG BUILD_NUMBER=local
 ARG BUILD_TIME
 RUN build_time="${BUILD_TIME:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" \
     && go get "github.com/malwikl/authkit@${AUTHKIT_VERSION}" \
-    && CGO_ENABLED=0 go build -trimpath \
+    && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
         -ldflags="-X github.com/malwikl/cookindex/internal/app.buildVersion=${BUILD_VERSION} -X github.com/malwikl/cookindex/internal/app.buildNumber=${BUILD_NUMBER} -X github.com/malwikl/cookindex/internal/app.buildTime=${build_time}" \
         -o /out/cookindex ./cmd/cookindex
-
-FROM python:3.13-slim-trixie AS python-base
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && apt-get install -y --no-install-recommends ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+FROM ghcr.io/linuxserver/baseimage-alpine:3.24@sha256:9422d2bfe642ec27ee974bf58add50e4b3b9b5d15eeb41af0844e3cbc3e8f3e3 AS python-base
+RUN apk upgrade --no-cache \
+    && apk add --no-cache python3
 
 FROM python-base AS python-build
 COPY requirements.txt /tmp/
-RUN python -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir --only-binary=lxml \
-        -r /tmp/requirements.txt \
+RUN apk add --no-cache py3-pip \
+    && python3 -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir --only-binary=lxml -r /tmp/requirements.txt \
     && /opt/venv/bin/pip check
 
 FROM python-base
-RUN install -d -o 10001 -g 10001 /data /import
-COPY --from=go-build /out/cookindex /usr/local/bin/cookindex
+RUN install -d /data \
+    && install -d -m 0750 -o 1000 -g 1000 /import
+COPY --from=go-build --chown=0:0 --chmod=0555 /out/cookindex /usr/local/bin/cookindex
 COPY --from=python-build /opt/venv /opt/venv
 COPY LICENSE THIRD_PARTY_NOTICES.md requirements.txt /usr/share/doc/cookindex/
 COPY --from=go-build /src/go.mod /usr/share/doc/cookindex/
@@ -41,7 +41,8 @@ COPY internal/app/web/epilogue-OFL.txt /usr/share/doc/cookindex/web/
 COPY internal/app/web/pwa/BOOTSTRAP-LICENSE.txt /usr/share/doc/cookindex/web/pwa/
 ENV RECIPE_SCRAPERS_PYTHON=/opt/venv/bin/python
 ENV COOKINDEX_IMPORT_DIR=/import
-USER 10001:10001
 EXPOSE 8080
-ENTRYPOINT ["/usr/local/bin/cookindex"]
-CMD ["-addr", "0.0.0.0:8080", "-db", "/data/recipes.db"]
+COPY --chown=0:0 root/ /
+ENV PUID=1000 PGID=1000 UMASK=027 TZ=UTC CHOWN_MODE=auto \
+    APP_DATA_DIR=/data APP_CONFIG_DIR=/config S6_BEHAVIOUR_IF_STAGE2_FAILS=2 \
+    S6_SERVICES_GRACETIME=20000

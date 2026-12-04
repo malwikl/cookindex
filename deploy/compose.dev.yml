@@ -2,12 +2,30 @@ services:
   cookindex:
     build:
       context: ..
+    environment:
+      PUID: "${PUID-${COOKINDEX_UID-1000}}"
+      PGID: "${PGID-${COOKINDEX_GID-1000}}"
+      UMASK: "${UMASK-027}"
+      TZ: "${TZ-UTC}"
+      CHOWN_MODE: "${CHOWN_MODE-auto}"
+      APP_DATA_DIR: "${APP_DATA_DIR-/data}"
+      APP_CONFIG_DIR: "${APP_CONFIG_DIR-/config}"
+      COOKINDEX_DB_PATH: "${COOKINDEX_DB_PATH-}"
     ports:
       - "127.0.0.1:${MYRECIPES_PORT:-8080}:8080"
     volumes:
-      - recipes:/data
+      - "recipes:${APP_DATA_DIR-/data}"
       - cookindex-import:/import
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "s6-setuidgid", "abc", "/bin/busybox", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 volumes:
   recipes:

@@ -120,7 +120,15 @@ COOKINDEX_OPENIDCONNECT_REQUIRED_GROUPS=
 
 When `COOKINDEX_OPENIDCONNECT_ACCESS` is empty, CookIndex uses `invite` with an empty group list and `group` when groups are configured. Separate group names with commas and match the issuer’s spelling and case. The issuer must provide the `groups` array in its ID token. The check applies to every sign-in, including first-admin setup and invitation redemption. Enabling or changing the group list requires a fresh sign-in under that list. A user removed from a group can keep using an active session until it expires (24 hours by default).
 
-The first administrator must provide the bootstrap code in every policy. Invitations are available in `invite` mode. Switching to `invite` retains existing local accounts. In `all` or `group` mode, a deleted member can enroll again while their issuer account meets the configured policy. Keep the OIDC client secret private. Auth mode changes do not automatically link identities between passkeys and OpenID Connect. Back up the database before switching modes.
+The first administrator must provide the bootstrap code in every policy. Invitations are available in `invite` mode. Switching to `invite` retains existing local accounts. In `all` or `group` mode, a deleted member can enroll again while their issuer account meets the configured policy. Keep the OIDC client secret private.
+
+### Link an existing passkey account
+
+When switching a CookIndex installation from passkeys to OpenID Connect, keep the same database and set `COOKINDEX_AUTH_RP_ID` and `COOKINDEX_AUTH_ORIGINS` to the relying-party ID and browser origins used by the existing passkeys. Back up the database before switching modes.
+
+On the sign-in page, choose **Link an existing account**, sign in at the identity provider, and verify your existing CookIndex passkey. CookIndex keeps your existing account and role. Your identity provider account must meet the configured group policy. Once connected, use **Sign in with OpenID Connect** for future visits.
+
+New users can open an invitation link in `invite` mode. In `all` and `group` modes, **Continue with OpenID Connect** creates their member account on their first eligible sign-in. The first administrator still needs the setup code on an empty installation.
 
 In either mode, open the app URL and follow the first-user setup. When invitations are enabled, administrators can create them at `/auth`; send the generated invitation URL to each user. Authentication endpoints and application pages are HTTPS-only in practice because passkeys require a secure context and session cookies should be secure. In authenticated mode CookIndex disables service-worker offline caching to avoid retaining signed-in recipe pages on shared devices.
 

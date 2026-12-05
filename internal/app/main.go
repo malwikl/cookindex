@@ -206,12 +206,21 @@ func Run() {
 		}
 		authStore = store
 	}
-	provider, err := authkit.New(authkit.Config{
+	authConfig := authkit.Config{
 		Mode: mode, DisplayName: "CookIndex", RPID: strings.TrimSpace(os.Getenv("COOKINDEX_AUTH_RP_ID")),
 		Origins: origins, BootstrapCode: os.Getenv("COOKINDEX_AUTH_BOOTSTRAP_CODE"), SecureCookies: secureCookies,
 		OIDCIssuer: os.Getenv("COOKINDEX_OPENIDCONNECT_ISSUER"), OIDCClientID: os.Getenv("COOKINDEX_OPENIDCONNECT_CLIENT_ID"),
 		OIDCSecret: os.Getenv("COOKINDEX_OPENIDCONNECT_CLIENT_SECRET"), OIDCRedirect: os.Getenv("COOKINDEX_OPENIDCONNECT_REDIRECT_URL"),
-	}, authStore)
+	}
+	oidcAccess := strings.ToLower(strings.TrimSpace(os.Getenv("COOKINDEX_OPENIDCONNECT_ACCESS")))
+	oidcGroupList := strings.TrimSpace(os.Getenv("COOKINDEX_OPENIDCONNECT_REQUIRED_GROUPS"))
+	oidcGroups := splitList(oidcGroupList)
+	if mode == authkit.ModeOpenIDConnect && oidcGroupList != "" && len(oidcGroups) == 0 {
+		log.Fatal("COOKINDEX_OPENIDCONNECT_REQUIRED_GROUPS must contain at least one group name when set")
+	}
+	authConfig.OIDCAccess = oidcAccess
+	authConfig.OIDCRequiredGroups = oidcGroups
+	provider, err := authkit.New(authConfig, authStore)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -219,7 +228,13 @@ func Run() {
 
 	mux := http.NewServeMux()
 	if mode != authkit.ModeNone {
-		mux.Handle("/auth", authkit.UIHandler(authkit.UIConfig{ApplicationName: "CookIndex"}))
+		authUI := authkit.UIHandler(authkit.UIConfig{ApplicationName: "CookIndex"})
+		mux.HandleFunc("/auth", func(w http.ResponseWriter, r *http.Request) {
+			request := r.Clone(r.Context())
+			request.Header.Set("Accept-Language", language(r))
+			w.Header().Add("Vary", "Cookie")
+			authUI.ServeHTTP(w, request)
+		})
 		mux.Handle("/auth/", provider.Handler())
 	}
 	if mode == authkit.ModeNone {

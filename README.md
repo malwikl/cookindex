@@ -55,10 +55,18 @@ When `RECIPE_SCRAPERS_PYTHON` is unset, the app looks for `python3` on its PATH.
 
 ## Import, edit, and cook
 
-Open **Settings → Import archive** to select a Mela export. A successful refresh replaces the Mela portion of the collection and preserves recipes you added or edited. To run the same import from the command line:
+Use the collection dropdown above the categories to browse one collection or all recipes. On upgrade, CookIndex puts existing manually saved recipes in **Own recipes**, web imports in **Link imports**, and archive recipes in **Mela archive**. Recipe URLs, photos, categories, and cookbook memberships survive the migration.
+
+Open **Settings → Import archive** to select a Mela export. CookIndex proposes a collection when it can match the archive to existing recipes. Confirm the destination, choose another collection, or create one. The preview offers three modes for an existing collection:
+
+- **Replace the collection** updates matching recipes, adds new recipes, and removes recipes missing from the archive.
+- **Overwrite existing recipes** updates matching recipes and adds new recipes while keeping recipes missing from the archive.
+- **Delta import** only adds new recipes. Existing recipes are left as they are.
+
+Matching recipes keep their categories and cookbook memberships. To choose a destination and mode from the command line:
 
 ```sh
-go run ./cmd/cookindex -db recipes.db -import /path/to/collection.melarecipes
+go run ./cmd/cookindex -db recipes.db -import /path/to/collection.melarecipes -import-collection "Weeknight meals" -import-mode overwrite
 ```
 
 Use **Import from link** to review a recipe from a public HTTP(S) page before saving. The server downloads the page, then passes the HTML to `recipe-scrapers`. Site compatibility varies. In the recipe editor, use `## ` at the start of a line to create an ingredient or instruction group.
@@ -198,7 +206,7 @@ Renovate proposes pinned LSIO digest, Alpine version, and dependency updates aft
 
 Docker mounts the `cookindex-import` named volume at `/import`. To drop archives into a host folder, create it before starting Compose, set `COOKINDEX_IMPORT_DIR=./import` in `.env` (or use an absolute path), and give the configured container user write access. The container treats `/import` as external in every ownership mode. A newly created default named import volume starts with `1000:1000`; if you choose other IDs or migrate existing storage, prepare the import mount separately if needed. CookIndex logs a warning if the optional folder is inaccessible. For a native install, start CookIndex with `-import-dir /path/to/import`.
 
-CookIndex checks the folder every 10 seconds and processes regular `.melarecipes` files after their size and modification time stay the same across two scans. Copy large archives under a temporary extension and rename them to `.melarecipes` when the copy finishes. As with the web import, each archive replaces the Mela collection and preserves recipes from other sources. The recipe view shows an import progress indicator while the folder import runs and returns to the collection when it finishes. If several archives are ready in the same scan, CookIndex processes them in filename order. It deletes each archive after the import commits. Failed imports remain in the folder and are reported in the application log.
+CookIndex checks the folder every 10 seconds and processes regular `.melarecipes` files after their size and modification time stay the same across two scans. Copy large archives under a temporary extension and rename them to `.melarecipes` when the copy finishes. If CookIndex finds a matching collection, it overwrites matching recipes and adds new ones. If there is no clear match, it creates a collection named after the file. The recipe view shows an import progress indicator while the folder import runs and returns to the collection when it finishes. If several archives are ready in the same scan, CookIndex processes them in filename order. It deletes each archive after the import commits. Failed imports remain in the folder and are reported in the application log.
 
 Review both web and folder imports with `docker compose logs cookindex`. Each Mela import entry records its source, the archive name when available, and either the imported recipe count or the error. Folder access and archive deletion errors also appear in the container log. Docker's logging configuration controls retention.
 
@@ -211,7 +219,7 @@ docker compose pull
 docker compose up -d
 ```
 
-To pin or roll back, set `COOKINDEX_VERSION` to a published version, then run those same commands. SQLite remains in `COOKINDEX_DATA_DIR` across image updates. Current releases do not migrate stored data. Back up the data directory before updating. Future data migrations will be documented in release notes.
+To pin or roll back, set `COOKINDEX_VERSION` to a published version, then run those same commands. SQLite remains in `COOKINDEX_DATA_DIR` across image updates. Back up the data directory before updating. If rolling back from a version that migrated the database, restore the pre-upgrade backup along with the prior image.
 
 The production Compose file is available at [compose.yml](https://raw.githubusercontent.com/malwikl/cookindex/main/compose.yml). The source-build development Compose file is [deploy/compose.dev.yml](deploy/compose.dev.yml).
 

@@ -1,18 +1,13 @@
 package app
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"database/sql"
 	_ "embed"
-	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
-	"fmt"
 	"html/template"
 	"image/jpeg"
 	"io"
@@ -20,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -107,6 +103,8 @@ type page struct {
 	Entries                                  []entry
 	Selected                                 *entry
 	Categories                               []string
+	Collections                              []collection
+	CollectionID                             int64
 	Query, Category, Filter, Error, Imported string
 	Lang, LanguageChoice, Theme, UnitChoice  string
 	Cooking, Grouped, CanGroup, Offline      bool
@@ -114,6 +112,7 @@ type page struct {
 	Adapt                                    adaptation
 	Groups                                   []categoryGroup
 	LinkImport                               *linkImportPage
+	ArchiveReview                            *archiveReviewPage
 	FolderImport                             *folderImportStatus
 	About                                    *buildInfo
 	Origin                                   string
@@ -126,6 +125,7 @@ type app struct {
 	db           *sql.DB
 	authEnabled  bool
 	folderImport *atomic.Uint64
+	uploads      *archiveUploads
 }
 
 var views = template.Must(template.New("layout").Funcs(template.FuncMap{
@@ -148,12 +148,14 @@ var views = template.Must(template.New("layout").Funcs(template.FuncMap{
 		}
 		return numbers
 	},
-}).Parse(markup + importTemplate + aboutTemplate + cookbookTemplate))
+}).Parse(markup + importTemplate + aboutTemplate + cookbookTemplate + archiveReviewTemplate))
 
 func Run() {
 	addr := flag.String("addr", "127.0.0.1:8080", "HTTP listen address")
 	path := flag.String("db", "recipes.db", "SQLite database path")
-	importPath := flag.String("import", "", "replace Mela recipes from an archive and exit")
+	importPath := flag.String("import", "", "import a Mela archive and exit")
+	importCollection := flag.String("import-collection", "", "target collection name for -import")
+	importStrategy := flag.String("import-mode", "", "mode for -import: replace, overwrite, or delta (default overwrite)")
 	importDir := flag.String("import-dir", os.Getenv("COOKINDEX_IMPORT_DIR"), "watch a directory for Mela archives")
 	flag.Parse()
 
@@ -167,11 +169,22 @@ func Run() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	a := app{db: db}
+	a := app{db: db, uploads: new(archiveUploads)}
 	if *importDir != "" {
 		a.folderImport = new(atomic.Uint64)
 	}
 	if *importPath != "" {
+		target := importDestination{name: strings.TrimSpace(*importCollection)}
+		mode := importOverwrite
+		if *importStrategy != "" {
+			mode = importMode(*importStrategy)
+		}
+		if !mode.valid() || len([]rune(target.name)) > 100 || *importCollection != "" && target.name == "" {
+			log.Fatal("Invalid import collection or mode")
+		}
+		if target.name == "" && mode == importReplace {
+			log.Fatal("Replacing recipes requires -import-collection")
+		}
 		file, err := os.Open(*importPath)
 		if err != nil {
 			log.Fatal(err)
@@ -181,11 +194,10 @@ func Run() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		count, err := a.replace(context.Background(), file, info.Size())
+		_, err = a.importMela(context.Background(), "cli", filepath.Base(*importPath), file, info.Size(), target, mode)
 		if err != nil {
 			log.Fatal(err)
 		}
-		log.Printf("Imported %d recipes", count)
 		return
 	}
 
@@ -276,6 +288,8 @@ func Run() {
 	mux.HandleFunc("GET /cook/{key}", a.browse)
 	mux.HandleFunc("GET /photos/{key}/{position}", a.photo)
 	mux.HandleFunc("POST /import", a.upload)
+	mux.HandleFunc("GET /import/review", a.reviewArchive)
+	mux.HandleFunc("POST /import/review", a.confirmArchive)
 	mux.HandleFunc("GET /import/status", a.importStatus)
 	mux.HandleFunc("GET /import/link", a.linkImport)
 	mux.HandleFunc("GET /import/link/photo/{id}", a.draftPhoto)
@@ -364,129 +378,6 @@ func splitList(value string) []string {
 	return values
 }
 
-func (a app) replace(ctx context.Context, source io.ReaderAt, size int64) (int, error) {
-	if size > maxUpload {
-		return 0, errors.New("archive exceeds 512 MiB")
-	}
-	archive, err := zip.NewReader(source, size)
-	if err != nil {
-		return 0, errors.New("choose a valid Mela .melarecipes archive")
-	}
-	tx, err := a.db.BeginTx(ctx, nil)
-	if err != nil {
-		return 0, err
-	}
-	defer tx.Rollback()
-	for _, statement := range []string{
-		"DELETE FROM photos WHERE recipe IN (SELECT key FROM recipes WHERE origin = 'mela')",
-		"DELETE FROM recipes WHERE origin = 'mela'",
-	} {
-		if _, err := tx.ExecContext(ctx, statement); err != nil {
-			return 0, err
-		}
-	}
-	var expanded uint64
-	count := 0
-	seen := make(map[string]int)
-	for _, member := range archive.File {
-		if member.FileInfo().IsDir() || strings.HasPrefix(member.Name, "__MACOSX/") || !strings.HasSuffix(strings.ToLower(member.Name), ".melarecipe") {
-			continue
-		}
-		if member.UncompressedSize64 > maxRecipe || expanded+member.UncompressedSize64 > maxExpanded {
-			return 0, errors.New("expanded archive exceeds the import limits")
-		}
-		expanded += member.UncompressedSize64
-		reader, err := member.Open()
-		if err != nil {
-			return 0, err
-		}
-		data, err := io.ReadAll(io.LimitReader(reader, maxRecipe+1))
-		reader.Close()
-		if err != nil || len(data) > maxRecipe {
-			return 0, fmt.Errorf("could not read %q", member.Name)
-		}
-		var fields map[string]json.RawMessage
-		var header struct {
-			ID string
-			recipe
-			Images []string
-		}
-		if json.Unmarshal(data, &fields) != nil || json.Unmarshal(data, &header) != nil || strings.TrimSpace(header.Title) == "" {
-			return 0, fmt.Errorf("invalid recipe %q", member.Name)
-		}
-		identity := header.ID
-		if identity == "" {
-			identity = member.Name
-		}
-		seen[identity]++
-		digest := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d", identity, seen[identity])))
-		key := hex.EncodeToString(digest[:16])
-		for name := range fields {
-			if strings.EqualFold(name, "images") {
-				delete(fields, name)
-			}
-		}
-		metadata, err := json.Marshal(fields)
-		if err != nil {
-			return 0, err
-		}
-		photoCount := 0
-		for _, encoded := range header.Images {
-			if encoded != "" {
-				photoCount++
-			}
-		}
-		result, err := tx.ExecContext(ctx, `INSERT INTO recipes (key, data, photos) VALUES (?, ?, ?)
-			ON CONFLICT(key) DO NOTHING`, key, metadata, photoCount)
-		if err != nil {
-			return 0, err
-		}
-		inserted, err := result.RowsAffected()
-		if err != nil {
-			return 0, err
-		}
-		position := 0
-		for _, encoded := range header.Images {
-			if encoded == "" {
-				continue
-			}
-			data, err := base64.StdEncoding.DecodeString(encoded)
-			if err != nil {
-				return 0, fmt.Errorf("invalid photo in %q", member.Name)
-			}
-			position++
-			if inserted == 1 {
-				if _, err := tx.ExecContext(ctx, "INSERT INTO photos VALUES (?, ?, ?)", key, position, data); err != nil {
-					return 0, err
-				}
-			}
-		}
-		count += int(inserted)
-	}
-	if len(seen) == 0 {
-		return 0, errors.New("the archive contains no .melarecipe files")
-	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM cookbook_recipes
-		WHERE NOT EXISTS (SELECT 1 FROM recipes WHERE key = cookbook_recipes.recipe)`); err != nil {
-		return 0, err
-	}
-	return count, tx.Commit()
-}
-
-func (a app) importMela(ctx context.Context, source, archive string, file io.ReaderAt, size int64) (int, error) {
-	count, err := a.replace(ctx, file, size)
-	if err != nil {
-		logMelaImportError(source, archive, err)
-	} else {
-		log.Printf("Mela import source=%s archive=%q status=success recipes=%d", source, archive, count)
-	}
-	return count, err
-}
-
-func logMelaImportError(source, archive string, err error) {
-	log.Printf("Mela import source=%s archive=%q status=failed error=%q", source, archive, err.Error())
-}
-
 func (a app) browse(w http.ResponseWriter, r *http.Request) {
 	if applyPreferences(w, r) {
 		return
@@ -498,6 +389,7 @@ func (a app) browse(w http.ResponseWriter, r *http.Request) {
 		p.Origin = q.Get("origin")
 	}
 	p.CookbookID = q.Get("cookbook")
+	p.CollectionID, _ = strconv.ParseInt(q.Get("collection"), 10, 64)
 	settings(w, r, &p)
 	p.Offline = q.Get("offline-copy") == "1" && r.PathValue("key") != ""
 	if a.folderImport != nil {
@@ -558,6 +450,20 @@ func (a app) loadOfflineRecipe(ctx context.Context, p *page, key string) error {
 }
 
 func (a app) load(ctx context.Context, p *page, key string) error {
+	var err error
+	p.Collections, err = a.collections(ctx)
+	if err != nil {
+		return err
+	}
+	if p.CollectionID > 0 {
+		var found bool
+		for _, c := range p.Collections {
+			found = found || c.ID == p.CollectionID
+		}
+		if !found {
+			return sql.ErrNoRows
+		}
+	}
 	var membership map[string]int64
 	if p.CookbookID != "" {
 		book, members, err := a.readCookbook(ctx, p.CookbookID)
@@ -566,7 +472,7 @@ func (a app) load(ctx context.Context, p *page, key string) error {
 		}
 		p.Cookbook, membership = &book, members
 	}
-	rows, err := a.db.QueryContext(ctx, "SELECT key, data, photos, origin FROM recipes")
+	rows, err := a.db.QueryContext(ctx, "SELECT key, data, photos, origin, collection FROM recipes")
 	if err != nil {
 		return err
 	}
@@ -576,7 +482,8 @@ func (a app) load(ctx context.Context, p *page, key string) error {
 	for rows.Next() {
 		var e entry
 		var data []byte
-		if err := rows.Scan(&e.Key, &data, &e.Photos, &e.Origin); err != nil {
+		var collectionID int64
+		if err := rows.Scan(&e.Key, &data, &e.Photos, &e.Origin, &collectionID); err != nil {
 			return err
 		}
 		if err := json.Unmarshal(data, &e.recipe); err != nil {
@@ -602,6 +509,9 @@ func (a app) load(ctx context.Context, p *page, key string) error {
 			uncategorized = false
 			categories[category] = true
 			matchesCategory = matchesCategory || p.Category == category
+		}
+		if p.CollectionID > 0 && p.CollectionID != collectionID {
+			continue
 		}
 		if !matchesCategory || (p.Filter == "uncategorized" && !uncategorized) || (p.Filter == "favorites" && !e.Favorite) || (p.Filter == "want" && !e.WantToCook) {
 			continue
@@ -688,29 +598,6 @@ func (a app) photo(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", kind)
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Write(data)
-}
-
-func (a app) upload(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxUpload+(1<<20))
-	if err := r.ParseMultipartForm(1 << 20); err != nil {
-		logMelaImportError("ui", "", fmt.Errorf("read upload: %w", err))
-		a.uploadError(w, r, "Could not read the upload. Choose a Mela archive under 512 MiB.")
-		return
-	}
-	defer r.MultipartForm.RemoveAll()
-	file, header, err := r.FormFile("archive")
-	if err != nil {
-		logMelaImportError("ui", "", fmt.Errorf("open uploaded archive: %w", err))
-		a.uploadError(w, r, "Choose a .melarecipes archive first.")
-		return
-	}
-	defer file.Close()
-	count, err := a.importMela(r.Context(), "ui", header.Filename, file, header.Size)
-	if err != nil {
-		a.uploadError(w, r, "Import failed. Check the archive and try again.")
-		return
-	}
-	http.Redirect(w, r, fmt.Sprintf("/?imported=%d", count), http.StatusSeeOther)
 }
 
 func (a app) uploadError(w http.ResponseWriter, r *http.Request, message string) {

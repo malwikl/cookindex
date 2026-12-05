@@ -267,8 +267,12 @@ func (a app) insertRecipe(ctx context.Context, key, origin string, result recipe
 	if len(photo) != 0 {
 		photos = 1
 	}
-	insert, err := tx.ExecContext(ctx, `INSERT INTO recipes (key, data, photos, origin)
-		VALUES (?, ?, ?, ?) ON CONFLICT(key) DO NOTHING`, key, data, photos, origin)
+	destination := linkCollection
+	if origin == "own" {
+		destination = ownCollection
+	}
+	insert, err := tx.ExecContext(ctx, `INSERT INTO recipes (key, data, photos, origin, collection)
+		VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO NOTHING`, key, data, photos, origin, destination)
 	if err != nil {
 		return err
 	}

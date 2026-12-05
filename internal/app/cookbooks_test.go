@@ -47,7 +47,8 @@ func TestCookbookSectionsAndReimport(t *testing.T) {
 		if err := writer.Close(); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := a.replace(t.Context(), bytes.NewReader(archive.Bytes()), int64(archive.Len())); err != nil {
+		if _, err := a.importMela(t.Context(), "test", "recipes.melarecipes", bytes.NewReader(archive.Bytes()),
+			int64(archive.Len()), importDestination{id: melaCollection}, importReplace); err != nil {
 			t.Fatal(err)
 		}
 		var key string

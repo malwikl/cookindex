@@ -30,6 +30,14 @@
 {{end}}
 {{define "categories"}}
     <nav class="hierarchy" aria-label="{{t .Lang "Categories"}}">
+      <form class="collection-select" action="/" method="get" data-collection-select>
+        {{range $name, $values := .CollectionParams}}{{range $values}}<input type="hidden" name="{{$name}}" value="{{.}}">{{end}}{{end}}
+        <select class="form-select" name="collection" aria-label="{{t .Lang "Collection"}}">
+          <option value="">{{t .Lang "All collections"}}</option>
+          {{range .Collections}}<option value="{{.ID}}" {{if eq $.CollectionID .ID}}selected{{end}}>{{.Label $.Lang}}</option>{{end}}
+        </select>
+        <button class="button">{{t .Lang "Apply"}}</button>
+      </form>
       <ul class="collection-nav">
         <li><a href="{{.CollectionViewURL "all"}}" {{if and (not .Category) (not .Filter)}}aria-current="page"{{end}}>{{t .Lang "All"}}</a></li>
         <li><a href="{{.CollectionViewURL "recent"}}" {{if eq .Filter "recent"}}aria-current="page"{{end}}>{{t .Lang "Recent"}}</a></li>
@@ -79,6 +87,7 @@
 {{end}}
 {{define "browse-fields"}}
   {{if .Origin}}<input type="hidden" name="origin" value="{{.Origin}}">{{end}}
+  {{if gt .CollectionID 0}}<input type="hidden" name="collection" value="{{.CollectionID}}">{{end}}
   {{if .CookbookID}}<input type="hidden" name="cookbook" value="{{.CookbookID}}">{{end}}
   {{if .Category}}<input type="hidden" name="category" value="{{.Category}}">{{end}}
   {{if .Filter}}<input type="hidden" name="filter" value="{{.Filter}}">{{end}}
@@ -157,11 +166,10 @@
     <a class="option-row" href="/import/link">{{template "action-icon" "link"}}<span>{{t .Lang "Import from link"}}</span></a>
     <details class="import" {{if .Error}}open{{end}}>
       <summary class="option-row">{{template "action-icon" "upload"}}<span>{{t .Lang "Import archive"}}</span></summary>
-      <form data-import-form action="/import" method="post" enctype="multipart/form-data" data-uploading="{{t .Lang "Uploading archive…"}}" data-importing="{{t .Lang "Importing recipes…"}}" data-failed="{{t .Lang "Import could not be completed. Try again."}}">
+      <form data-import-form action="/import" method="post" enctype="multipart/form-data" data-uploading="{{t .Lang "Uploading archive…"}}" data-importing="{{t .Lang "Checking archive…"}}" data-failed="{{t .Lang "Import could not be completed. Try again."}}">
         <label for="archive">{{t .Lang "Mela archive"}}</label>
         <input required name="archive" id="archive" type="file" accept=".melarecipes">
-        <p class="muted">{{t .Lang "Importing replaces Mela recipes and their photos. Your own recipes and recipes imported from links are kept."}}</p>
-        <button class="option-row primary">{{template "action-icon" "upload"}}<span>{{t .Lang "Replace Mela recipes"}}</span></button>
+        <button class="option-row primary">{{template "action-icon" "upload"}}<span>{{t .Lang "Review archive import"}}</span></button>
         <div class="import-progress" data-import-progress hidden>
           <label for="menu-import-progress">{{t .Lang "Import progress"}}</label>
           <progress id="menu-import-progress" max="100" value="0"></progress>
@@ -243,6 +251,8 @@
   {{template "about" .}}
 {{else if .Cookbooks}}
   {{template "cookbooks" .}}
+{{else if .ArchiveReview}}
+  {{template "archive-review" .}}
 {{else if .LinkImport}}
   {{template "link-import" .}}
 {{else if .Cooking}}
@@ -342,13 +352,13 @@
       {{else}}
         <div class="empty">
           <h3>{{t $lang "No recipes found."}}</h3>
-          {{if or .Query .Category .Filter .Origin .Cookbook}}
+          {{if or .Query .Category .Filter .Origin .Cookbook (gt .CollectionID 0)}}
           <p>{{t $lang "Try a different search or clear the filters."}} <a href="/">{{t $lang "Clear filters"}}</a></p>
           {{else}}
           <p>{{t $lang "Create a recipe or upload a Mela archive to get started."}}</p>
           <div class="empty-actions">
             <a class="button primary" href="/recipes/new">{{t $lang "Create new recipe"}}</a>
-            <form class="empty-import" data-import-form action="/import" method="post" enctype="multipart/form-data" data-uploading="{{t $lang "Uploading archive…"}}" data-importing="{{t $lang "Importing recipes…"}}" data-failed="{{t $lang "Import could not be completed. Try again."}}">
+            <form class="empty-import" data-import-form action="/import" method="post" enctype="multipart/form-data" data-uploading="{{t $lang "Uploading archive…"}}" data-importing="{{t $lang "Checking archive…"}}" data-failed="{{t $lang "Import could not be completed. Try again."}}">
               <label for="empty-archive">{{t $lang "Mela archive"}}</label>
               <input required name="archive" id="empty-archive" type="file" accept=".melarecipes">
               <button class="button">{{t $lang "Upload Mela archive"}}</button>

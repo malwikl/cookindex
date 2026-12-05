@@ -1,0 +1,62 @@
+{{define "archive-review"}}
+<main class="link-import">
+  {{$lang := .Lang}}
+  {{with .ArchiveReview}}
+  <h1>{{t $lang "Review archive import"}}</h1>
+  <p class="link-import-source">{{.Filename}} · {{printf (t $lang "%d recipes in the archive") .Total}}</p>
+  {{if .NoMatch}}<p>{{t $lang "No clear collection match was found."}}</p>{{end}}
+  {{if .Message}}<p class="link-import-error" role="alert">{{t $lang .Message}}</p>{{end}}
+  {{if .Ready}}
+    {{if .Target}}
+    <p><strong>{{if .Suggested}}{{t $lang "Suggested collection"}}{{else}}{{t $lang "Collection"}}{{end}}:</strong> {{.Target.Label $lang}}</p>
+    <p>{{printf (t $lang "%d already present · %d new · %d missing from the archive") .Matched .Added .Missing}}</p>
+    {{else}}
+    <p><strong>{{t $lang "New collection"}}:</strong> {{.NewName}} · {{printf (t $lang "%d recipes to add") .Added}}</p>
+    {{end}}
+    {{if .Protected}}<p>{{printf (t $lang "%d earlier edits in Own recipes are kept.") .Protected}}</p>{{end}}
+    <form method="post" action="/import/review">
+      <input type="hidden" name="token" value="{{.Token}}">
+      {{if .Target}}
+      <input type="hidden" name="target" value="{{.Target.ID}}">
+      <input type="hidden" name="revision" value="{{.Target.Revision}}">
+      <fieldset class="archive-modes">
+        <legend>{{t $lang "Import mode"}}</legend>
+        <label><input type="radio" name="mode" value="replace" required><span><strong>{{t $lang "Replace the collection"}}</strong><br>{{printf (t $lang "%d update · %d add · %d remove") .Matched .Added .Missing}}</span></label>
+        <label><input type="radio" name="mode" value="overwrite"><span><strong>{{t $lang "Overwrite existing recipes"}}</strong><br>{{printf (t $lang "%d update · %d add · %d keep") .Matched .Added .Missing}}</span></label>
+        <label><input type="radio" name="mode" value="delta" checked><span><strong>{{t $lang "Delta import: add only new recipes"}}</strong><br>{{printf (t $lang "%d recipes to add") .Added}}</span></label>
+      </fieldset>
+      {{else}}
+      <input type="hidden" name="target" value="new">
+      <input type="hidden" name="name" value="{{.NewName}}">
+      <input type="hidden" name="revision" value="0">
+      <input type="hidden" name="mode" value="delta">
+      {{end}}
+      <div class="actions">
+        <button class="button primary">{{t $lang "Import recipes"}}</button>
+        <a href="/import/review?token={{.Token}}&amp;target=choose">{{t $lang "Choose another collection"}}</a>
+        <button class="button" name="action" value="cancel" formnovalidate>{{t $lang "Cancel"}}</button>
+      </div>
+    </form>
+  {{else}}
+    <form method="get" action="/import/review">
+      <input type="hidden" name="token" value="{{.Token}}">
+      <label>{{t $lang "Collection"}}
+        <select name="target" required>
+          <option value="">{{t $lang "Choose a collection."}}</option>
+          {{range $.Collections}}<option value="{{.ID}}">{{.Label $lang}}</option>{{end}}
+          <option value="new" {{if .NewName}}selected{{end}}>{{t $lang "New collection"}}</option>
+        </select>
+      </label>
+      <label>{{t $lang "Name for a new collection"}}
+        <input name="name" maxlength="100" value="{{.NewName}}">
+      </label>
+      <div class="actions"><button class="button primary">{{t $lang "Continue"}}</button></div>
+    </form>
+    <form method="post" action="/import/review">
+      <input type="hidden" name="token" value="{{.Token}}">
+      <div class="actions"><button class="button" name="action" value="cancel">{{t $lang "Cancel"}}</button></div>
+    </form>
+  {{end}}
+  {{end}}
+</main>
+{{end}}

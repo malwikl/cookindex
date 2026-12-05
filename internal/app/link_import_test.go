@@ -134,7 +134,7 @@ func testRecipeDB(t *testing.T, legacy bool) app {
 	if err := initializeDB(db); err != nil {
 		t.Fatal(err)
 	}
-	return app{db: db}
+	return app{db: db, uploads: new(archiveUploads)}
 }
 
 func linkForm(path string, values url.Values) *http.Request {
@@ -211,6 +211,39 @@ func TestLinkSaveAndArchiveRefresh(t *testing.T) {
 		r.Header.Set("Content-Type", form.FormDataContentType())
 		w := httptest.NewRecorder()
 		a.upload(w, r)
+		if w.Code == http.StatusSeeOther {
+			assertCollection(1, 1, 1)
+			location, err := url.Parse(w.Header().Get("Location"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			params := location.Query()
+			params.Set("target", "3")
+			w = httptest.NewRecorder()
+			a.reviewArchive(w, httptest.NewRequest(http.MethodGet, "/import/review?"+params.Encode(), nil))
+			revision := regexp.MustCompile(`name="revision" value="(\d+)"`).FindStringSubmatch(w.Body.String())
+			if len(revision) != 2 || !strings.Contains(w.Body.String(), "0 update · 1 add · 1 remove") {
+				t.Fatalf("invalid review: %d %s", w.Code, w.Body)
+			}
+			params.Set("mode", "replace")
+			params.Set("revision", revision[1])
+			if _, err := a.db.Exec("UPDATE recipes SET data = data WHERE collection = 3"); err != nil {
+				t.Fatal(err)
+			}
+			w = httptest.NewRecorder()
+			a.confirmArchive(w, linkForm("/import/review", params))
+			if w.Code != http.StatusConflict {
+				t.Fatalf("stale confirmation got %d: %s", w.Code, w.Body)
+			}
+			assertCollection(1, 1, 1)
+			revision = regexp.MustCompile(`name="revision" value="(\d+)"`).FindStringSubmatch(w.Body.String())
+			if len(revision) != 2 {
+				t.Fatalf("missing updated revision: %s", w.Body)
+			}
+			params.Set("revision", revision[1])
+			w = httptest.NewRecorder()
+			a.confirmArchive(w, linkForm("/import/review", params))
+		}
 		return w.Code
 	}
 	if status := refresh(`{"Title":"New Mela recipe","images":["cGhvdG8=","cGhvdG8="]}`); status != 303 {

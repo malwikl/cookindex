@@ -42,5 +42,48 @@ func initializeDB(db *sql.DB) error {
 			return err
 		}
 	}
+	if _, err := tx.Exec(`
+		CREATE TABLE IF NOT EXISTS collections (
+			id INTEGER PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+			revision INTEGER NOT NULL DEFAULT 0
+		);
+		INSERT OR IGNORE INTO collections (id, name) VALUES
+			(1, 'Own recipes'), (2, 'Link imports'), (3, 'Mela archive');
+		CREATE TABLE IF NOT EXISTS collection_archives (
+			name TEXT NOT NULL, collection INTEGER NOT NULL REFERENCES collections(id),
+			signature TEXT NOT NULL DEFAULT '',
+			PRIMARY KEY (name, collection, signature)
+		);
+	`); err != nil {
+		return err
+	}
+	var hasCollection bool
+	if err := tx.QueryRow("SELECT EXISTS (SELECT 1 FROM pragma_table_info('recipes') WHERE name = 'collection')").Scan(&hasCollection); err != nil {
+		return err
+	}
+	if !hasCollection {
+		if _, err := tx.Exec(`
+			ALTER TABLE recipes ADD COLUMN collection INTEGER NOT NULL DEFAULT 3;
+			ALTER TABLE recipes ADD COLUMN archive_key TEXT;
+			UPDATE recipes SET collection = CASE origin WHEN 'own' THEN 1 WHEN 'link' THEN 2 ELSE 3 END,
+				archive_key = CASE WHEN origin = 'mela' THEN key END;
+		`); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(`
+		CREATE UNIQUE INDEX IF NOT EXISTS recipe_collection_archive ON recipes (collection, archive_key);
+		CREATE TRIGGER IF NOT EXISTS recipe_collection_insert AFTER INSERT ON recipes BEGIN
+			UPDATE collections SET revision = revision + 1 WHERE id = NEW.collection;
+		END;
+		CREATE TRIGGER IF NOT EXISTS recipe_collection_update AFTER UPDATE ON recipes BEGIN
+			UPDATE collections SET revision = revision + 1 WHERE id IN (OLD.collection, NEW.collection);
+		END;
+		CREATE TRIGGER IF NOT EXISTS recipe_collection_delete AFTER DELETE ON recipes BEGIN
+			UPDATE collections SET revision = revision + 1 WHERE id = OLD.collection;
+		END;
+	`); err != nil {
+		return err
+	}
 	return tx.Commit()
 }

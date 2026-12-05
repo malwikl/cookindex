@@ -206,8 +206,9 @@ func Run() {
 		}
 		authStore = store
 	}
+	const homeURL = "/"
 	authConfig := authkit.Config{
-		Mode: mode, DisplayName: "CookIndex", RPID: strings.TrimSpace(os.Getenv("COOKINDEX_AUTH_RP_ID")),
+		Mode: mode, DisplayName: "CookIndex", ReturnURL: homeURL, RPID: strings.TrimSpace(os.Getenv("COOKINDEX_AUTH_RP_ID")),
 		Origins: origins, BootstrapCode: os.Getenv("COOKINDEX_AUTH_BOOTSTRAP_CODE"), SecureCookies: secureCookies,
 		OIDCIssuer: os.Getenv("COOKINDEX_OPENIDCONNECT_ISSUER"), OIDCClientID: os.Getenv("COOKINDEX_OPENIDCONNECT_CLIENT_ID"),
 		OIDCSecret: os.Getenv("COOKINDEX_OPENIDCONNECT_CLIENT_SECRET"), OIDCRedirect: os.Getenv("COOKINDEX_OPENIDCONNECT_REDIRECT_URL"),
@@ -228,12 +229,16 @@ func Run() {
 
 	mux := http.NewServeMux()
 	if mode != authkit.ModeNone {
-		authUI := authkit.UIHandler(authkit.UIConfig{ApplicationName: "CookIndex"})
+		authUI := map[string]http.Handler{
+			"en": authkit.UIHandler(authkit.UIConfig{ApplicationName: "CookIndex", ReturnURL: homeURL, ReturnLabel: "Back to recipes"}),
+			"de": authkit.UIHandler(authkit.UIConfig{ApplicationName: "CookIndex", ReturnURL: homeURL, ReturnLabel: "Zur Rezeptsammlung"}),
+		}
 		mux.HandleFunc("/auth", func(w http.ResponseWriter, r *http.Request) {
 			request := r.Clone(r.Context())
-			request.Header.Set("Accept-Language", language(r))
+			lang := language(r)
+			request.Header.Set("Accept-Language", lang)
 			w.Header().Add("Vary", "Cookie")
-			authUI.ServeHTTP(w, request)
+			authUI[lang].ServeHTTP(w, request)
 		})
 		mux.Handle("/auth/", provider.Handler())
 	}

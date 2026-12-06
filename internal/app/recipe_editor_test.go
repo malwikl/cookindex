@@ -31,15 +31,16 @@ func TestEditMelaRecipeAndExport(t *testing.T) {
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
-	replace := func() int {
+	importNew := func() int {
 		t.Helper()
-		count, err := a.replace(t.Context(), bytes.NewReader(original.Bytes()), int64(original.Len()))
+		count, err := a.importMela(t.Context(), "test", "recipes.melarecipes", bytes.NewReader(original.Bytes()),
+			int64(original.Len()), importDestination{id: melaCollection}, importDelta)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return count
 	}
-	if replace() != 1 {
+	if importNew() != 1 {
 		t.Fatal("original archive recipe was not imported")
 	}
 	var key string
@@ -56,7 +57,7 @@ func TestEditMelaRecipeAndExport(t *testing.T) {
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/recipes/"+key {
 		t.Fatalf("edit returned %d, location %q", w.Code, w.Header().Get("Location"))
 	}
-	if replace() != 0 {
+	if importNew() != 0 {
 		t.Fatal("archive reintroduced the original recipe")
 	}
 	var origin string
@@ -220,7 +221,7 @@ func TestLinkImportPhoto(t *testing.T) {
 func TestReplaceRecipePhotosAndDeleteAddedRecipe(t *testing.T) {
 	a := testRecipeDB(t, false)
 	for _, origin := range []string{"link", "mela"} {
-		if _, err := a.db.Exec("INSERT INTO recipes VALUES (?, ?, 2, ?)", origin, `{"title":"Recipe"}`, origin); err != nil {
+		if _, err := a.db.Exec("INSERT INTO recipes (key, data, photos, origin) VALUES (?, ?, 2, ?)", origin, `{"title":"Recipe"}`, origin); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := a.db.Exec("INSERT INTO photos VALUES (?, 1, ?), (?, 2, ?)", origin, []byte("first"), origin, []byte("second")); err != nil {

@@ -37,6 +37,9 @@ func (p page) browseParams() url.Values {
 			q.Set(key, value)
 		}
 	}
+	if p.CollectionID > 0 {
+		q.Set("collection", strconv.FormatInt(p.CollectionID, 10))
+	}
 	if p.Grouped {
 		q.Set("group", "on")
 	}
@@ -88,6 +91,9 @@ func (p page) FilterURL(filter string) string {
 
 func (p page) CollectionViewURL(view string) string {
 	query := make(url.Values)
+	if p.CollectionID > 0 {
+		query.Set("collection", strconv.FormatInt(p.CollectionID, 10))
+	}
 	if p.Origin != "" {
 		query.Set("origin", p.Origin)
 	}

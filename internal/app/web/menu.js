@@ -63,6 +63,11 @@
         request.send(new FormData(form));
       }, {signal});
     }
+    const collection = document.querySelector("[data-collection-select]");
+    if (collection) {
+      collection.querySelector("button").hidden = true;
+      collection.querySelector("select").addEventListener("change", () => collection.requestSubmit(), {signal});
+    }
     const navigation = document.querySelector(".settings");
     const options = document.querySelector(".options-menu");
     const menus = [navigation, options, ...document.querySelectorAll(".recipe-actions .adapt")].filter(Boolean);

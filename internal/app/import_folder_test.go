@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-func TestImportFolderReplacesMelaAndDeletesOnlySuccessfulArchives(t *testing.T) {
+func TestImportFolderCreatesCollectionAndDeletesOnlySuccessfulArchives(t *testing.T) {
 	a := testRecipeDB(t, true)
 	a.folderImport = new(atomic.Uint64)
 	if _, err := a.db.Exec(`INSERT INTO recipes (key, data, photos, origin)
@@ -30,7 +30,7 @@ func TestImportFolderReplacesMelaAndDeletesOnlySuccessfulArchives(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := io.WriteString(member, `{"title":"New recipe","images":["cGhvdG8="]}`); err != nil {
+	if _, err := io.WriteString(member, `{"id":"folder-id","title":"New recipe","images":["cGhvdG8="]}`); err != nil {
 		t.Fatal(err)
 	}
 	if err := archive.Close(); err != nil {
@@ -66,9 +66,24 @@ func TestImportFolderReplacesMelaAndDeletesOnlySuccessfulArchives(t *testing.T) 
 		(SELECT count(*) FROM photos WHERE recipe <> 'old-mela'),
 		(SELECT count(*) FROM photos WHERE recipe = 'old-mela')
 		FROM recipes`).Scan(&mela, &links, &oldRecipes, &importedPhotos, &oldPhotos)
-	if err != nil || mela != 1 || links != 1 || oldRecipes != 0 || importedPhotos != 1 || oldPhotos != 0 {
+	if err != nil || mela != 1 || links != 1 || oldRecipes != 1 || importedPhotos != 1 || oldPhotos != 1 {
 		t.Fatalf("unexpected collection: %d new recipes, %d links, %d old recipes, %d imported photos, %d old photos (%v)",
 			mela, links, oldRecipes, importedPhotos, oldPhotos, err)
+	}
+	var title, collection string
+	if err := a.db.QueryRow(`SELECT json_extract(data, '$.title'), name FROM recipes
+		JOIN collections ON collections.id = recipes.collection WHERE archive_key = ?`, archiveRecipeKey("folder-id", 1)).Scan(&title, &collection); err != nil || title != "New recipe" || collection != "collection" {
+		t.Fatalf("unexpected automatic collection: %q, recipe: %q (%v)", collection, title, err)
+	}
+	updated := testMelaArchive(t, `{"id":"folder-id","title":"Updated recipe"}`)
+	if err := os.WriteFile(valid, updated, 0600); err != nil {
+		t.Fatal(err)
+	}
+	previous = a.scanImportFolder(t.Context(), dir, nil)
+	a.scanImportFolder(t.Context(), dir, previous)
+	if err := a.db.QueryRow(`SELECT json_extract(data, '$.title'), name FROM recipes
+		JOIN collections ON collections.id = recipes.collection WHERE archive_key = ?`, archiveRecipeKey("folder-id", 1)).Scan(&title, &collection); err != nil || title != "Updated recipe" || collection != "collection" {
+		t.Fatalf("automatic refresh did not overwrite: %q, recipe: %q (%v)", collection, title, err)
 	}
 }
 

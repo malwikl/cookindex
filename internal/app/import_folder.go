@@ -125,7 +125,7 @@ func (a app) importFolderArchive(ctx context.Context, root *os.Root, name string
 		a.folderImport.Add(1)
 		defer a.folderImport.Add(1)
 	}
-	_, err = a.importMela(ctx, "folder", name, file, info.Size())
+	_, err = a.importMela(ctx, "folder", name, file, info.Size(), importDestination{}, importOverwrite)
 	return err
 }
 

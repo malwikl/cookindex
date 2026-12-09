@@ -1,8 +1,9 @@
-const shell = "cookindex-shell-v1";
+const shell = "cookindex-shell-v29";
 const copies = "myrecipes-copies-v1";
 const assets = ["/offline", "/bootstrap.css", "/style.css", "/tokens.css", "/epilogue.woff2",
   "/app.js", "/menu.js", "/browse.js", "/cook.js", "/editor.js", "/timer.js",
-  "/app-192.png", "/app-512.png", "/manifest.webmanifest"];
+  "/app-192.png", "/app-512.png", "/manifest.webmanifest",
+  "/ui/app.css", "/ui/app.js", "/ui/swipeout.css", "/ui/swipeout.js", "/ui/dialog.css", "/ui/dialog.js", "/ui/refresh.css", "/ui/refresh.js", "/ui/overlay.css", "/ui/overlay.js", "/ui/list.css", "/ui/list.js", "/ui/fields.css", "/ui/toolbar.css", "/ui/toolbar.js", "/ui/navigation.js", "/ui/navigation.css", "/ui/icons.svg", "/shared-pages.css", "/library.css", "/settings.js", "/toolbar.css", "/cookbooks.js"];
 const recipeRoute = /^\/(recipes|cook)\/([A-Za-z0-9_-]+)$/;
 let pending = Promise.resolve();
 
@@ -11,7 +12,7 @@ self.addEventListener("install", (event) => {
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(keys
-    .filter((key) => key.startsWith("myrecipes-shell-") && key !== shell)
+    .filter((key) => (key.startsWith("myrecipes-shell-") || key.startsWith("cookindex-shell-")) && key !== shell)
     .map((key) => caches.delete(key)))).then(() => self.clients.claim()));
 });
 

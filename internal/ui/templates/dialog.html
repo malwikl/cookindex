@@ -1,0 +1,21 @@
+{{define "tab-link"}}<a href="{{.URL}}" data-ui-tab="{{.ID}}" {{if .Current}}aria-current="page"{{end}} {{if .Active}}class="selected"{{end}}><span class="ui-tab-icon">{{template "icon" .Icon}}{{with .Badge}}{{if .Visible}}<span class="ui-tab-badge" aria-hidden="true">{{.Text}}</span>{{end}}{{end}}</span><span class="ui-tab-label">{{.Label}}</span><span class="sr-only" data-ui-badge-label>{{with .Badge}}{{if .Visible}}, {{.Description}}{{end}}{{end}}</span></a>{{end}}
+
+{{define "dialog"}}
+<details data-ui-dialog {{if eq .Kind "sheet"}}data-ui-sheet-disclosure{{end}}>
+  <summary>{{.Trigger}}</summary>
+  <div id="{{.ID}}" data-ui-dialog-content class="{{.Style}}" aria-labelledby="{{if .Form}}{{.Form.ID}}{{else}}{{.ID}}{{end}}-title" {{if and .Message (not .Form)}}aria-describedby="{{.ID}}-message"{{end}}>
+    {{if .Form}}
+      {{template "form" .Form}}
+    {{else}}
+      <h2 id="{{.ID}}-title" tabindex="-1">{{.Title}}</h2>
+      {{if .Message}}<p id="{{.ID}}-message">{{.Message}}</p>{{end}}
+      <div class="ui-confirmation-actions">
+      {{range .Actions}}
+        {{if .URL}}<form method="post" action="{{.URL}}">{{template "fields" .Hidden}}<button type="submit" name="value" value="{{.Value}}" {{if eq .Role "destructive"}}class="ui-confirmation-destructive"{{end}}>{{.Label}}</button></form>
+        {{else}}<button type="button" data-ui-dialog-close data-ui-result="{{.Value}}" {{if eq .Role "cancel"}}data-ui-cancel autofocus{{end}} {{if eq .Role "destructive"}}class="ui-confirmation-destructive"{{end}}>{{.Label}}</button>{{end}}
+      {{end}}
+      </div>
+    {{end}}
+  </div>
+</details>
+{{end}}

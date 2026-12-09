@@ -1,0 +1,39 @@
+{{define "cooking-content"}}
+{{$ := .Data}}
+{{with .Data}}
+{{$lang := .Lang}}
+{{with .Selected}}
+<div class="cook" id="cook">
+  <header class="cook-header"><div class="actions">
+    <button id="fullscreen" class="fullscreen-toggle" type="button" aria-keyshortcuts="F V" aria-label="{{t $lang "Enter fullscreen"}}" title="{{t $lang "Enter fullscreen"}}" data-enter="{{t $lang "Enter fullscreen"}}" data-exit="{{t $lang "Exit fullscreen"}}" data-unavailable="{{t $lang "Fullscreen unavailable"}}" hidden>⛶</button>
+    <a href="{{if $.Offline}}/recipes/{{.Key}}{{else}}{{$.RecipeURL .Key}}{{end}}" class="button cook-close" aria-keyshortcuts="X Escape" aria-label="{{t $lang "Exit cooking"}}" title="{{t $lang "Exit cooking"}}">{{template "action-icon" "close"}}</a>
+  </div></header>
+  <p id="cook-scroll-help" class="visually-hidden">{{t $lang "Use Up and Down to scroll the focused panel."}}</p>
+  <div class="cook-grid">
+    <section class="cook-ingredients" aria-labelledby="ingredients">
+      <h2 id="ingredients">{{t $lang "Ingredients"}}{{if ne $.Adapt.Scale 1.0}} <small>×{{$.Adapt.Scale}}</small>{{end}}</h2>
+      <div class="cook-scroll-frame"><div class="cook-scroll" tabindex="0" role="region" aria-labelledby="ingredients" aria-describedby="cook-scroll-help"><div class="cook-scroll-content">
+        {{if .Yield}}<p>{{.Yield}}</p>{{end}}
+        {{range ingredientSections .Ingredients}}<div class="ingredient-group" {{with $.Selected.Language}}lang="{{.}}"{{end}}>
+          {{with .Heading}}<h3>{{.}}</h3>{{end}}
+          {{range .Lines}}<label class="ingredient"><input type="checkbox"> <span>{{template "ingredient-text" (ingredient . $.Adapt)}}</span></label>{{end}}
+        </div>{{else}}<p>{{t $lang "No ingredients listed."}}</p>{{end}}
+      </div></div>{{template "scroll-indicators"}}</div>
+    </section>
+    <section class="cook-instructions" aria-labelledby="instructions">
+      <h2 id="instructions">{{t $lang "Instructions"}}</h2>
+      {{with sections .Instructions}}
+      <div class="cook-scroll-frame"><div class="cook-scroll" id="instruction-scroll" tabindex="0" role="region" aria-labelledby="instructions" aria-describedby="cook-scroll-help">
+        <div class="cook-scroll-content" id="steps" {{with $.Selected.Language}}lang="{{.}}"{{end}}>{{template "instruction-list" (instructions . $lang)}}</div>
+      </div>{{template "scroll-indicators"}}</div>
+      <div class="step-controls" id="step-controls" hidden>
+        <button type="button" id="prev" aria-label="{{t $lang "Previous"}}" title="{{t $lang "Previous"}}">{{template "action-icon" "previous"}}</button>
+        <span id="step-progress" aria-live="polite" data-format="{{t $lang "Step {current} of {total}"}}"></span>
+        <button type="button" id="next" aria-label="{{t $lang "Next"}}" title="{{t $lang "Next"}}">{{template "action-icon" "next"}}</button>
+      </div>
+      {{else}}<p>{{t $lang "No instructions listed."}}</p>{{end}}
+    </section>
+  </div>
+</div>
+{{end}}{{end}}
+{{end}}

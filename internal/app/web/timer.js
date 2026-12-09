@@ -83,6 +83,8 @@ function drawTimer() {
   const pad = (value) => String(value).padStart(2, "0");
   clock.textContent = hours ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
   clock.hidden = !deadline;
+  timer.dataset.toolbarStatus = deadline ? clock.textContent : "";
+  timer.dataset.toolbarPriority = deadline ? "100" : "10";
   timerForm.hidden = Boolean(deadline);
   stop.hidden = !remaining;
   dismiss.hidden = alarm.hidden = !finished;

@@ -1,0 +1,13 @@
+/* Keep every focus/error indicator on the control's own border, never outside. */
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+:is(input, select, textarea):focus { box-shadow: none; }
+:is(input, select, textarea, fieldset, button, summary, a):focus-visible,
+[aria-invalid=true] { outline-width: 2px; outline-offset: -2px; }
+[aria-invalid=true] { outline-color: var(--danger); }
+.field :is(input, select, textarea, fieldset):focus-visible { outline-color: var(--focus); }
+.settings-list:has(:focus-visible) { overflow: clip; }
+.settings-group > h2, .settings-group > .settings-footer { margin-inline: var(--row-inset); padding-inline: 0; }
+.settings-list { margin-inline: 0; padding-inline: 0; }
+.field { row-gap: .5rem; }
+label.ui-field-stack { line-height: 1.4; }

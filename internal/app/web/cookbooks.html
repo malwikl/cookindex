@@ -1,26 +1,63 @@
 {{define "cookbooks"}}
 {{$lang := .Lang}}
-<main class="about cookbook-manager">
-  <p><a href="/">{{t $lang "Back to collection"}}</a></p>
-  <h1>{{t $lang "Cookbooks"}}</h1>
-  <ul>
+<div class="about cookbook-manager">
+  {{if .Cookbooks.New}}
+  <section class="sheet-fallback">{{template "cookbook-create-form" .}}</section>
+  {{else if not .Cookbooks.Current}}
+  <p id="cookbook-order-status" role="status"></p>
+  <ul class="cookbook-list ui-list" id="cookbook-list" data-reorderable data-longpress="reorder" data-reorder-status="cookbook-order-status" data-reorder-saved="{{t $lang "Order saved"}}" data-reorder-error="{{t $lang "Could not save order. Try again."}}">
     {{range .Cookbooks.Books}}
-    <li><a href="/?cookbook={{.ID}}">{{.Name}}</a> · <a href="/cookbooks?book={{.ID}}">{{t $lang "Manage cookbook"}}</a></li>
+    <li class="cookbook-row ui-swipeout" data-swipeout data-row-id="{{.ID}}">
+      <div class="ui-swipeout-container">
+        <div class="ui-swipeout-actions" data-swipeout-actions data-swipeout-side="left" aria-hidden="true" inert>
+          <a class="ui-swipeout-icon-action" href="/cookbooks?book={{.ID}}" aria-label="{{t $lang "Manage cookbook"}}" title="{{t $lang "Manage cookbook"}}">{{template "icon" "food"}}</a>
+        </div>
+        <div class="ui-swipeout-actions" data-swipeout-actions aria-hidden="true" inert>
+          <button type="button" class="ui-swipeout-icon-action" data-swipeout-target="[data-action='rename']" aria-label="{{t $lang "Rename"}}" title="{{t $lang "Rename"}}">{{template "icon" "edit"}}</button>
+          <button type="button" class="ui-swipeout-icon-action ui-swipeout-destructive" data-swipeout-target="[data-action='delete']" data-swipeout-overswipe aria-label="{{t $lang "Delete cookbook"}}" title="{{t $lang "Delete cookbook"}}">{{template "icon" "trash"}}</button>
+        </div>
+        <div class="ui-swipeout-content">
+          <button type="button" data-reorder-handle hidden aria-label="{{printf (t $lang "Reorder %s") .Name}}" aria-keyshortcuts="ArrowUp ArrowDown Home End">{{template "icon" "reorder"}}</button>
+      <a class="cookbook-row-link ui-row-navigation" data-swipeout-fallback href="/?cookbook={{.ID}}">
+        <strong>{{.Name}}</strong><small>{{if eq .RecipeCount 1}}{{printf (t $lang "%d recipe") .RecipeCount}}{{else}}{{printf (t $lang "%d recipes") .RecipeCount}}{{end}}</small>
+      </a>
+        </div>
+      </div>
+      <div class="ui-swipeout-forms">
+          <details class="ui-row-action-menu" data-row-actions-menu data-ui-popover>
+            <summary class="ui-row-action-trigger">{{printf (t $lang "Actions for %s") .Name}}</summary>
+            <ul data-ui-popover-panel>
+              <li><button type="button" data-reorder-start>{{t $lang "Reorder cookbooks"}}</button></li>
+              <li><a href="/cookbooks?book={{.ID}}">{{t $lang "Manage cookbook"}}</a></li>
+            </ul>
+          </details>
+          <details data-action="rename"><summary>{{t $lang "Rename"}}</summary>
+            <form method="post" action="/cookbooks">
+              <input type="hidden" name="book" value="{{.ID}}">
+              <label>{{t $lang "Cookbook name"}} <input name="name" value="{{.Name}}" required maxlength="100"></label>
+              <button name="action" value="rename">{{t $lang "Rename"}}</button>
+            </form>
+          </details>
+          <details data-action="delete" data-ui-dialog><summary class="destructive">{{t $lang "Delete cookbook"}}</summary>
+            <div data-ui-dialog-content class="ui-confirmation" aria-labelledby="delete-cookbook-{{.ID}}-title" aria-describedby="delete-cookbook-{{.ID}}-description">
+              <h2 id="delete-cookbook-{{.ID}}-title">{{printf (t $lang "Delete “%s”?") .Name}}</h2>
+              <p id="delete-cookbook-{{.ID}}-description">{{t $lang "Its sections and organization will be removed. Recipes stay in your library."}}</p>
+              <form method="post" action="/cookbooks" class="ui-confirmation-actions">
+                <input type="hidden" name="book" value="{{.ID}}">
+                <button type="button" data-ui-dialog-close autofocus>{{t $lang "Cancel"}}</button>
+                <button type="submit" class="ui-confirmation-destructive" name="action" value="delete">{{t $lang "Delete cookbook"}}</button>
+              </form>
+            </div>
+          </details>
+      </div>
+    </li>
     {{end}}
   </ul>
-  <form method="post" action="/cookbooks">
-    <label>{{t $lang "New cookbook"}} <input name="name" required maxlength="100"></label>
-    <button class="button" name="action" value="create">{{t $lang "Create"}}</button>
-  </form>
+  {{end}}
+  {{if not .Cookbooks.New}}<dialog id="sheet" class="ui-sheet" data-ui-sheet>{{template "cookbook-create-form" .}}</dialog>{{end}}
   {{with .Cookbooks.Current}}
   {{$book := .}}
   <h2>{{.Name}}</h2>
-  <form method="post" action="/cookbooks">
-    <input type="hidden" name="book" value="{{.ID}}">
-    <label>{{t $lang "Cookbook name"}} <input name="name" value="{{.Name}}" required maxlength="100"></label>
-    <button class="button" name="action" value="rename">{{t $lang "Rename"}}</button>
-    <button class="button" name="action" value="delete" formnovalidate>{{t $lang "Delete cookbook"}}</button>
-  </form>
   <h3>{{t $lang "Sections"}}</h3>
   <ol>
     {{range .Sections}}
@@ -71,5 +108,18 @@
     {{end}}
   </ul>
   {{end}}
-</main>
+</div>
+{{end}}
+{{define "cookbook-create-form"}}
+<form method="post" action="/cookbooks" class="cookbook-create" data-editable data-full-navigation aria-labelledby="cookbook-create-title">
+  <h2 id="cookbook-create-title">{{t .Lang "New cookbook"}}</h2>
+  <input type="hidden" name="action" value="create">
+  {{with .Cookbooks.Error}}<div class="error-summary" data-error-summary tabindex="-1" role="alert">{{.}}</div>{{end}}
+  <label class="ui-field-stack">{{t .Lang "Cookbook name"}}<input name="name" value="{{.Cookbooks.Name}}" required maxlength="100" autofocus></label>
+  <div class="form-actions"><a data-cancel href="/cookbooks">{{t .Lang "Cancel"}}</a><button type="submit" class="primary">{{t .Lang "Create"}}</button></div>
+</form>
+{{end}}
+{{define "cookbook-toolbar"}}
+<button type="button" class="control" data-reorder-done="cookbook-list" data-toolbar-never-overflow hidden>{{t .Language "Done"}}</button>
+{{template "timer" .Data}}
 {{end}}

@@ -18,7 +18,7 @@ func initializeDB(db *sql.DB) error {
 			PRIMARY KEY (recipe, position)
 		);
 		CREATE TABLE IF NOT EXISTS cookbooks (
-			id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL
+			id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0
 		);
 		CREATE TABLE IF NOT EXISTS cookbook_sections (
 			id INTEGER PRIMARY KEY AUTOINCREMENT, cookbook INTEGER NOT NULL,
@@ -31,6 +31,17 @@ func initializeDB(db *sql.DB) error {
 	`)
 	if err != nil {
 		return err
+	}
+	var hasBookPosition bool
+	if err := tx.QueryRow("SELECT EXISTS (SELECT 1 FROM pragma_table_info('cookbooks') WHERE name = 'position')").Scan(&hasBookPosition); err != nil {
+		return err
+	}
+	if !hasBookPosition {
+		if _, err := tx.Exec(`ALTER TABLE cookbooks ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+			WITH ordered AS (SELECT id, ROW_NUMBER() OVER (ORDER BY name COLLATE NOCASE, id) AS p FROM cookbooks)
+			UPDATE cookbooks SET position = (SELECT p FROM ordered WHERE ordered.id = cookbooks.id);`); err != nil {
+			return err
+		}
 	}
 	var hasOrigin bool
 	err = tx.QueryRow("SELECT EXISTS (SELECT 1 FROM pragma_table_info('recipes') WHERE name = 'origin')").Scan(&hasOrigin)

@@ -1,0 +1,73 @@
+/* CookIndex content that is not yet a shared framework control. */
+[data-account] button, [data-account] input, [data-account] select {
+  min-height: 44px; max-width: 100%; font: inherit;
+}
+[data-account-users] > li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .75rem;
+}
+[data-account-users] > li > span { flex: 1 1 12rem; overflow-wrap: anywhere; }
+[data-account-invite] { display: grid; gap: .75rem; margin-block: 1rem; }
+[data-account-message], [data-account-identity] { overflow-wrap: anywhere; }
+.about, .link-import { max-width: 48rem; margin-inline: auto; }
+.about table { border-collapse: collapse; width: 100%; margin-block: 1rem; text-align: start; }
+.about caption { text-align: start; font-weight: 600; }
+.about th, .about td { padding: .5rem; border-bottom: 1px solid var(--separator, #8888); text-align: start; vertical-align: top; }
+.about dd { margin: 0 0 .75rem; overflow-wrap: anywhere; }
+.cookbook-manager form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .75rem; }
+.cookbook-manager select { max-width: 100%; }
+.ui-sheet .cookbook-create { align-items: stretch; flex-wrap: nowrap; gap: 0; margin: 0; }
+.cookbook-create > label, .cookbook-create .ui-sheet-body { display: grid; gap: 1rem; }
+.recipe-form { display: grid; gap: 1rem; margin-block: 1rem; }
+.ui-sheet > .recipe-form { display: flex; margin: 0; }
+.recipe-form .ui-sheet-body { display: grid; gap: 1rem; }
+.cookbook-list { list-style: none; padding: 0; margin: 0; border-radius: 1.15rem; background: var(--surface); }
+.cookbook-row:first-child { border-start-start-radius: inherit; border-start-end-radius: inherit; }
+.cookbook-row:last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
+.cookbook-row-link { display: flex; align-items: baseline; gap: .75rem; flex: 1; min-width: 0; padding-block: .9rem; color: var(--text); text-decoration: none; }
+.cookbook-row-link strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cookbook-row-link small { color: var(--muted); white-space: nowrap; }
+.settings-preference { padding: .1rem var(--row-inset); }
+.settings-preference .field { margin-block: .5rem; }
+.link-import form, .link-import label { display: grid; gap: .4rem; }
+.link-import form { gap: 1rem; margin-block: 1rem; }
+.link-import input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.link-import textarea, .link-import select { width: 100%; min-width: 0; padding: .65rem; font: inherit; }
+.link-import textarea { resize: vertical; }
+.link-import-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .75rem; }
+.link-import-error { border-inline-start: 3px solid currentColor; padding-inline-start: .75rem; }
+.link-import-source { overflow-wrap: anywhere; }
+.link-import .editor-flags, .link-import .archive-modes > label, .link-import .photo-option {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .65rem;
+}
+.archive-modes > label { margin-block: .6rem; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.photo-editor { display: grid; gap: .75rem; }
+.draft-image { max-width: 100%; max-height: 18rem; object-fit: contain; }
+.photo-drop { border: 1px dashed currentColor; border-radius: .75rem; padding: 1rem; }
+.photo-drop small { display: block; }
+.toolbar-icon { width: 1.25rem; height: 1.25rem; }
+.offline-list { list-style: none; padding: 0; }
+.offline-list li { margin-block: .5rem; }
+.offline-list a { display: block; min-height: 44px; padding: .75rem; border-radius: .75rem; background: var(--surface); color: var(--text); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.cook { padding: 1rem; }
+.cook:fullscreen { overflow: auto; background: Canvas; color: CanvasText; }
+.cook-header { display: flex; justify-content: flex-end; }
+.cook-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 1rem; }
+.cook-grid section { min-width: 0; }
+.cook-scroll-frame { position: relative; }
+.cook-scroll { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; }
+.cook-scroll-indicator { position: absolute; right: .5rem; pointer-events: none; }
+.cook-scroll-indicator.more-above { top: 0; transform: rotate(180deg); }
+.cook-scroll-indicator.more-below { bottom: 0; }
+.ingredient { display: flex; gap: .55rem; padding-block: .3rem; }
+.ingredient input:checked + span { text-decoration: line-through; }
+.step-controls { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.timer { position: relative; }
+.timer summary { list-style: none; cursor: pointer; }
+.timer-panel { position: absolute; right: 0; z-index: 20; min-width: 16rem; padding: 1rem; border: 1px solid; border-radius: .75rem; background: Canvas; color: CanvasText; }
+.timer-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.timer-fields label { display: grid; min-width: 0; }
+.timer-fields input { min-width: 0; width: 100%; }
+.cook [hidden] { display: none !important; }
+@media (max-width: 40rem) { .cook-grid { grid-template-columns: 1fr; } .cook-scroll { max-height: 35vh; } }

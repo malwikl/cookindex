@@ -1,4 +1,8 @@
 (() => {
+  if (document.documentElement.lang === "de") Object.assign(document.documentElement.dataset, {
+    uiCancel: "Abbrechen", uiClose: "Schließen",
+    uiDiscardTitle: "Änderungen verwerfen?", uiDiscardAction: "Änderungen verwerfen"
+  });
   let lifecycle;
   function init() {
     lifecycle?.abort();
@@ -43,6 +47,7 @@
       }
 
       input.addEventListener("change", showPhoto);
+      input.form?.addEventListener("reset", () => queueMicrotask(showPhoto), {signal});
       omit?.addEventListener("change", showPhoto);
       drop.addEventListener("dragover", (event) => {
         if (!event.dataTransfer.types.includes("Files")) return;

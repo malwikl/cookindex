@@ -212,7 +212,7 @@ func (a app) showArchiveReview(w http.ResponseWriter, r *http.Request, token, ta
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	render(w, p)
+	renderSharedPage(w, p, "Review archive import", "archive-content")
 }
 
 func validCollectionName(name string) bool {

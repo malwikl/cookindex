@@ -14,7 +14,7 @@
 
   function applyFontScale() {
     root.style.fontSize = fontScale === 100 ? "" : fontScale + "%";
-    const select = document.querySelector("[data-font-scale]");
+    const select = document.querySelector("[data-font-scale], #font-scale");
     if (select) {
       select.value = String(fontScale);
       select.closest("[data-font-setting]").hidden = false;
@@ -31,7 +31,7 @@
   }
 
   document.addEventListener("change", (event) => {
-    if (event.target.matches("[data-font-scale]")) setFontScale(Number(event.target.value));
+    if (event.target.matches("[data-font-scale], #font-scale")) setFontScale(Number(event.target.value));
   });
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
@@ -95,6 +95,13 @@
     if (lang === "de") {
       root.lang = lang;
       document.querySelector("[data-offline-heading]").textContent = "Offline-Rezepte";
+      const toolbarTitle = document.querySelector(".toolbar-title span");
+      if (toolbarTitle) toolbarTitle.textContent = "Offline-Rezepte";
+      document.title = "Offline-Rezepte · CookIndex";
+      const tabs = document.querySelectorAll(".tabs a > span");
+      ["Rezepte", "Kochbücher", "Einstellungen"].forEach((label, index) => {
+        if (tabs[index]) tabs[index].textContent = label;
+      });
       document.querySelector("[data-offline-empty]").textContent = "Auf diesem Gerät sind noch keine Rezepte gespeichert.";
       const clear = document.querySelector("[data-clear-offline]");
       clear.title = "Offline-Kopien löschen";
@@ -187,7 +194,11 @@
     });
     const anchor = visibleLink || links[0];
     if (!anchor) return;
-    if (!visibleLink) anchor.scrollIntoView({block: selected ? "nearest" : "center", inline: "nearest"});
+    // Returning to a photographic gallery must retain the exact reading
+    // position, even when a tall card is only partly visible.
+    if (!visibleLink && (selected || !position)) {
+      anchor.scrollIntoView({block: selected ? "nearest" : "center", inline: "nearest"});
+    }
     if (!selected || keepListFocus) anchor.focus({preventScroll: true});
     return !selected || keepListFocus;
   }
@@ -201,6 +212,39 @@
       return;
     }
     rememberCollection(screen);
+    // Record the outgoing DOM's scroll/focus before replacing it.
+    if (historyMode && url.href !== location.href) history[historyMode + "State"](null, "", url);
+    for (const selector of [".toolbar-title", "main > .page-title"]) {
+      const current = document.querySelector(selector);
+      const next = incoming.querySelector(selector);
+      if (current && next) current.replaceChildren(...Array.from(next.childNodes, (node) => node.cloneNode(true)));
+    }
+    // The framework toolbar is outside #app-screen; keep its search and
+    // destinations synchronized when the library swaps only the content.
+    const searchForm = document.querySelector(".shell .search form");
+    const incomingForm = incoming.querySelector(".shell .search form");
+    if (searchForm && incomingForm) {
+      const input = searchForm.querySelector("input[type=search]");
+      const nextInput = incomingForm.querySelector("input[type=search]");
+      if (input && nextInput) input.value = nextInput.value;
+      searchForm.querySelectorAll('input[type="hidden"]').forEach((field) => field.remove());
+      incomingForm.querySelectorAll('input[type="hidden"]').forEach((field) => searchForm.prepend(field.cloneNode(true)));
+      const clear = searchForm.querySelector("[data-clear-search]");
+      const nextClear = incomingForm.querySelector("[data-clear-search]");
+      if (clear && nextClear) {
+        clear.href = nextClear.href;
+        clear.hidden = !input?.value;
+      }
+    }
+    const destinations = document.querySelector(".destinations nav");
+    const nextDestinations = incoming.querySelector(".destinations nav");
+    if (destinations && nextDestinations) destinations.replaceChildren(...nextDestinations.childNodes);
+    const filters = document.querySelector(".filter-menu ul");
+    const nextFilters = incoming.querySelector(".filter-menu ul");
+    if (filters && nextFilters) filters.replaceChildren(...nextFilters.childNodes);
+    const settings = document.querySelector('.tabs a[href^="/settings"]');
+    const nextSettings = incoming.querySelector('.tabs a[href^="/settings"]');
+    if (settings && nextSettings) settings.href = nextSettings.href;
     const currentTimer = screen.querySelector(".timer");
     const updatedTimer = updated.querySelector(".timer");
     if (currentTimer && updatedTimer) updatedTimer.replaceWith(currentTimer);
@@ -210,7 +254,6 @@
       if (incoming.body.hasAttribute(name)) document.body.setAttribute(name, incoming.body.getAttribute(name));
       else document.body.removeAttribute(name);
     }
-    if (historyMode && url.href !== location.href) history[historyMode + "State"](null, "", url);
     document.title = incoming.title;
     if (installPrompt) document.querySelectorAll("[data-install]").forEach((button) => button.hidden = false);
     activateOfflineControls();
@@ -223,6 +266,7 @@
       heading.focus({preventScroll: true});
     }
     rememberRecipe();
+    if (!historyMode) document.dispatchEvent(new Event("ui:view-ready"));
   }
 
   let folderImport;
@@ -298,7 +342,9 @@
   });
 
   document.addEventListener("change", (event) => {
-    const url = event.target.dataset?.groupingUrl;
+    const url = event.target.matches("#grouping-choice")
+      ? event.target.closest("[data-grouping-url]")?.dataset.groupingUrl
+      : event.target.dataset?.groupingUrl;
     if (url) navigate(new URL(url, location.origin), "push");
   });
 
@@ -311,7 +357,10 @@
     const form = event.target;
     const url = new URL(form.action);
     if (event.defaultPrevented || url.origin !== location.origin) return;
-    if (form.matches(".adapt-form, .cook-form")) {
+    // Cooking uses the shared shell, not the library's partial-update region.
+    // Let its GET form navigate once instead of fetching and then navigating again.
+    if (form.matches(".cook-form, [data-full-navigation]")) return;
+    if (form.matches(".adapt-form")) {
       event.preventDefault();
       url.search = new URLSearchParams(new FormData(form, event.submitter));
       navigate(url, "push");

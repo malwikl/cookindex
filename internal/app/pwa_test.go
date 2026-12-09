@@ -44,5 +44,12 @@ func TestOfflineRecipeViews(t *testing.T) {
 		if result.Code != 200 || result.Body.Len() == 0 {
 			t.Errorf("%s did not return its embedded asset", path)
 		}
+		if path == "/offline" {
+			for _, want := range []string{`data-offline-home`, `data-offline-heading`, `data-offline-list`, `data-clear-offline`, `/ui/app.css`, `class="tabs"`} {
+				if !strings.Contains(result.Body.String(), want) {
+					t.Errorf("offline home missing %q", want)
+				}
+			}
+		}
 	}
 }

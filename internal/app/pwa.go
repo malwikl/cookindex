@@ -2,18 +2,35 @@ package app
 
 import (
 	"embed"
+	"log"
 	"net/http"
+
+	"github.com/malwikl/cookindex/internal/ui"
 )
 
 //go:embed web/pwa/*
 var pwaAssets embed.FS
 
 func (a app) registerPWA(mux *http.ServeMux) {
+	mux.HandleFunc("GET /offline", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		err := sharedRenderer.Render(w, ui.Page{
+			Language: "en", App: "CookIndex", Title: "Offline recipes",
+			Section: "collection", Main: true, Narrow: true, OfflineHome: true,
+			Tabs:    sharedTabs("en", "collection"),
+			Content: "offline-content", ViewActions: &ui.ViewActions{Template: "shared-timer"}, Data: page{Lang: "en"},
+			Manifest: "/manifest.webmanifest", TouchIcon: "/app-192.png",
+			Scripts:     []string{"/app.js", "/timer.js", "/settings.js"},
+			Stylesheets: []string{"/shared-pages.css", "/toolbar.css"},
+		})
+		if err != nil {
+			log.Printf("render offline home: %v", err)
+		}
+	})
 	for _, asset := range []struct{ path, name, kind string }{
 		{"/app.js", "app.js", "text/javascript; charset=utf-8"},
 		{"/sw.js", "sw.js", "text/javascript; charset=utf-8"},
 		{"/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json"},
-		{"/offline", "offline.html", "text/html; charset=utf-8"},
 		{"/app-192.png", "app-192.png", "image/png"},
 		{"/app-512.png", "app-512.png", "image/png"},
 		{"/bootstrap.css", "bootstrap.min.css", "text/css; charset=utf-8"},

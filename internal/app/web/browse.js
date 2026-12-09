@@ -3,6 +3,7 @@ const current = document.querySelector(".recipe-list a[aria-current]");
 if (current?.getClientRects().length) current.scrollIntoView(scrollOptions);
 
 document.addEventListener("keydown", (event) => {
+  if (document.querySelector("dialog[open]")) return;
   if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
   const target = event.target;
   if (event.key === "Escape") {
@@ -14,7 +15,7 @@ document.addEventListener("keydown", (event) => {
       return;
     }
     if (document.querySelector(".settings[open], .options-menu[open], .adapt[open]")) return;
-    const close = document.querySelector(".cook-close, .recipe-sticky-bar[aria-hidden='false'] .close-recipe, .recipe-title .close-recipe");
+    const close = document.querySelector(".cook-close, .toolbar-leading [data-ui-back]");
     if (close) {
       event.preventDefault();
       const timerPanel = document.querySelector(".timer[open]");
@@ -66,15 +67,17 @@ async function updateSearch(field) {
     const updated = incoming.querySelector(".library");
     if (!updated) throw new Error("Search results missing");
     updateCategories(incoming);
-    document.querySelector(".list-count").replaceWith(incoming.querySelector(".list-count"));
+    const count = document.querySelector(".list-count");
+    const updatedCount = incoming.querySelector(".list-count");
+    if (count && updatedCount) count.replaceWith(updatedCount);
     if (window.location.pathname === url.pathname) {
       library.querySelector(".collection-results").replaceWith(updated.querySelector(".collection-results"));
       library.querySelector(".collection").dataset.listUrl = updated.querySelector(".collection").dataset.listUrl;
       history.replaceState(null, "", url);
     } else {
+      history.pushState(null, "", url);
       library.replaceWith(updated);
       delete document.body.dataset.recipeTitle;
-      history.pushState(null, "", url);
       window.scrollTo(0, 0);
     }
     document.title = incoming.title;
@@ -106,6 +109,15 @@ document.addEventListener("appnavigation", () => {
 
 
 function updateCategories(incoming) {
+  const menu = document.querySelector(".destinations nav");
+  const updatedMenu = incoming.querySelector(".destinations nav");
+  if (menu && updatedMenu) menu.replaceChildren(...updatedMenu.childNodes);
+  const filters = document.querySelector(".filter-menu ul");
+  const updatedFilters = incoming.querySelector(".filter-menu ul");
+  if (filters && updatedFilters) filters.replaceChildren(...updatedFilters.childNodes);
+  const settings = document.querySelector('.tabs a[href^="/settings"]');
+  const updatedSettings = incoming.querySelector('.tabs a[href^="/settings"]');
+  if (settings && updatedSettings) settings.href = updatedSettings.href;
   const current = document.querySelector(".settings-panel .hierarchy");
   const updated = incoming.querySelector(".settings-panel .hierarchy");
   if (current && updated) current.replaceWith(updated);

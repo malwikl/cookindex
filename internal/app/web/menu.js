@@ -85,37 +85,48 @@
     }
 
     const themeToggle = (options || navigation)?.querySelector(".theme-toggle");
-    if (themeToggle) {
+    const themeInput = themeToggle?.querySelector("#theme-choice");
+    if (themeInput) {
       const systemDark = matchMedia("(prefers-color-scheme: dark)");
       const themeRoot = document.documentElement;
-      const state = themeToggle.getAttribute("role") === "switch" ? "aria-checked" : "aria-pressed";
       function updateThemeToggle() {
         const theme = themeRoot.dataset.theme;
-        themeToggle.setAttribute(state, theme === "dark" || (theme === "auto" && systemDark.matches));
+        themeInput.checked = theme === "dark" || (theme === "auto" && systemDark.matches);
       }
 
       updateThemeToggle();
       themeToggle.hidden = false;
       systemDark.addEventListener("change", updateThemeToggle, {signal});
-      themeToggle.addEventListener("click", async () => {
-        const theme = themeToggle.getAttribute(state) === "true" ? "light" : "dark";
+      themeInput.addEventListener("change", async () => {
+        const theme = themeInput.checked ? "dark" : "light";
         const url = preferenceURL("theme", theme);
         themeRoot.dataset.theme = theme;
         updateThemeToggle();
-        themeToggle.disabled = true;
+        themeInput.disabled = true;
         try {
           const response = await fetch(url, {redirect: "manual"});
           if (response.type !== "opaqueredirect") throw new Error("Theme preference was not saved");
         } catch {
           location.assign(url);
         } finally {
-          themeToggle.disabled = false;
+          themeInput.disabled = false;
         }
       }, {signal});
     }
 
-    options?.querySelector("[data-language-select]").addEventListener("change", (event) => {
-      location.assign(preferenceURL("lang", event.target.value));
+    options?.querySelector("#language-choice")?.addEventListener("change", async (event) => {
+      const select = event.target;
+      const url = preferenceURL("lang", select.value);
+      select.disabled = true;
+      try {
+        const response = await fetch(url, {redirect: "manual"});
+        if (response.type !== "opaqueredirect") throw new Error("Language preference was not saved");
+        location.reload();
+      } catch {
+        location.assign(url);
+      } finally {
+        select.disabled = false;
+      }
     }, {signal});
 
     document.addEventListener("click", (event) => {

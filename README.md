@@ -43,6 +43,11 @@ go run ./cmd/cookindex
 
 Open <http://127.0.0.1:8080>. The server creates `recipes.db` in the working directory if needed. Use `-db /path/to/recipes.db` to choose another database and `-addr 127.0.0.1:8081` to change the listening address.
 
+Use `make build` and `make test` for local builds and tests. Both refresh AuthKit
+with `go get github.com/malwikl/authkit@latest`, matching the container and CI
+policy. Go records the resolved release in `go.mod`/`go.sum`; it is not a fixed
+release policy. Plain `go build`/`go test` use that recorded dependency.
+
 To enable URL imports, create a Python 3.13 environment and install the same package versions used by the container:
 
 ```sh
@@ -55,7 +60,7 @@ When `RECIPE_SCRAPERS_PYTHON` is unset, the app looks for `python3` on its PATH.
 
 ## Import, edit, and cook
 
-Use the collection dropdown above the categories to browse one collection or all recipes. On upgrade, CookIndex puts existing manually saved recipes in **Own recipes**, web imports in **Link imports**, and archive recipes in **Mela archive**. Recipe URLs, photos, categories, and cookbook memberships survive the migration.
+All recipes appear together in **Recipes**, regardless of how they were added. Use categories, search, Favorites, or Want to cook to find recipes, and optional **Cookbooks** to organize them. A recipe's source remains visible on its detail page. Archive destinations are retained only for safe repeat imports, not as library browsing groups. Older collection and origin browsing URLs open the unified library.
 
 Open **Settings → Import archive** to select a Mela export. CookIndex proposes a collection when it can match the archive to existing recipes. Confirm the destination, choose another collection, or create one. The preview offers three modes for an existing collection:
 
@@ -87,6 +92,15 @@ The second command also runs the Python parser tests against local HTML fixtures
 Authentication defaults to `none` to preserve the single-user self-hosted setup. To require accounts, configure `.env` before starting Compose. The first account is created once; subsequent accounts require an invitation made by an administrator. Authenticated users share the same recipe collection. The built-in roles are `admin` and `member`; CookIndex currently applies the same recipe permissions to both roles, while admins can invite, promote, demote, and remove users.
 
 The reusable Go library lives in the standalone [AuthKit repository](https://github.com/malwikl/authkit). It supports `none`, `passkey` (WebAuthn), and `openidconnect` (OpenID Connect). CookIndex stores its namespaced `auth_*` tables in the existing recipes SQLite database so recipes, accounts, and invitations are backed up together. The library exposes a `Store` interface for apps with a different persistence layer, role helpers, an HTTP API, and a small customizable reference UI at `/auth`. Apps can replace that UI and continue to use the same API.
+
+Open **Settings → Account and access** for CookIndex's integrated account page.
+Members can add a passkey (in passkey mode) and sign out. Administrators can
+change roles, remove other users, and create expiring invitations or view active
+invitations when invitation enrollment is enabled. AuthKit enforces permissions
+and protects the last administrator. In automatic OIDC enrollment mode, users
+removed locally can enroll again if the identity provider still permits access.
+The standalone `/auth` page remains responsible for sign-in, initial setup,
+invitation redemption, and OIDC account linking.
 
 ### Passkey setup
 

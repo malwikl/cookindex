@@ -1,0 +1,43 @@
+/* Overlays float in the top layer; content surfaces remain opaque. */
+.ui-overlay.ui-overlay, .ui-navigation {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 100;
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: min(16rem, calc(100vw - 16px));
+  max-inline-size: calc(100vw - 16px);
+  max-block-size: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 1.5rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--glass-shadow);
+}
+.ui-overlay::backdrop { background: transparent; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ui-overlay.ui-overlay, .ui-navigation, dialog.ui-confirmation[open], dialog.ui-action-sheet[open] {
+    background: var(--glass-regular);
+    border-color: color-mix(in srgb, var(--text) 12%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%), var(--glass-shadow);
+  }
+}
+.opaque .ui-overlay.ui-overlay, .opaque .ui-navigation, .opaque dialog[open] {
+  background: var(--surface);
+  border-color: var(--edge);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .ui-overlay.ui-overlay, .ui-navigation, dialog[open] {
+    background: var(--surface);
+    border-color: var(--text);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

@@ -1,9 +1,10 @@
 {{define "link-import"}}
 {{$lang := .Lang}}
-<header class="top"><a class="brand" href="/">{{t $lang "CookIndex"}}</a>{{template "timer" .}}</header>
-<main class="link-import">
+{{if and .LinkImport .LinkImport.Manual (not .LinkImport.Key)}}
+<section class="sheet-fallback">{{template "recipe-form" .}}</section>
+{{else}}
+<div class="link-import">
   {{with .LinkImport}}
-  <h1>{{if .ConfirmDelete}}{{t $lang "Delete recipe"}}{{else if .Key}}{{t $lang "Edit recipe"}}{{else if .Manual}}{{t $lang "New recipe"}}{{else if .Token}}{{t $lang "Review recipe"}}{{else}}{{t $lang "Import from link"}}{{end}}</h1>
   {{with .Message}}<p class="link-import-error" role="alert">{{.}}</p>{{end}}
   {{if .ConfirmDelete}}
   <p>{{printf (t $lang "Permanently delete %s?") .Recipe.Title}}</p>
@@ -14,13 +15,39 @@
     </div>
   </form>
   {{else if or .Token .Key}}
+  {{template "recipe-form" $}}
+  {{else}}
+  <form method="post" action="/import/link" data-import-form data-importing="{{t $lang "Reading recipe…"}}">
+    {{template "field" (importURLField $lang .Link)}}
+    <div class="actions"><button class="primary" aria-label="{{t $lang "Read recipe"}}" title="{{t $lang "Read recipe"}}">{{template "action-icon" "search"}}</button><a class="button" href="/" aria-label="{{t $lang "Cancel"}}" title="{{t $lang "Cancel"}}">{{template "action-icon" "close"}}</a></div>
+    <div class="import-progress" data-import-progress hidden>
+      <label for="link-import-progress">{{t $lang "Import progress"}}</label>
+      <progress id="link-import-progress" max="100"></progress>
+      <span role="status" data-import-status></span>
+    </div>
+  </form>
+  {{end}}
+  {{end}}
+</div>
+{{end}}
+{{end}}
+
+{{define "new-recipe-sheet"}}
+{{if not .Offline}}<dialog id="sheet" class="ui-sheet" data-ui-sheet>{{template "recipe-form" .NewRecipePage}}</dialog>{{end}}
+{{end}}
+
+{{define "recipe-form"}}
+{{$lang := .Lang}}
+{{with .LinkImport}}
   {{$key := .Key}}
-  {{if and .Token .Recipe.Link}}<p class="link-import-source">{{t $lang "Source"}} <a href="{{.Recipe.Link}}" target="_blank" rel="noopener noreferrer">{{.Recipe.Link}}</a></p>{{end}}
-  <form method="post" {{if $key}}action="/recipes/{{$key}}/edit"{{else}}action="/import/link/save"{{end}} enctype="multipart/form-data">
+  <form class="link-import recipe-form" data-editable data-full-navigation aria-labelledby="recipe-form-title" method="post" {{if $key}}action="/recipes/{{$key}}/edit"{{else}}action="/import/link/save"{{end}} enctype="multipart/form-data">
+    <h2 id="recipe-form-title">{{if $key}}{{t $lang "Edit recipe"}}{{else if .Manual}}{{t $lang "New recipe"}}{{else}}{{t $lang "Review recipe"}}{{end}}</h2>
+    {{with .Message}}<div class="error-summary" data-error-summary tabindex="-1" role="alert">{{.}}</div>{{end}}
+    {{if and .Token .Recipe.Link}}<p class="link-import-source">{{t $lang "Source"}} <a href="{{.Recipe.Link}}" target="_blank" rel="noopener noreferrer">{{.Recipe.Link}}</a></p>{{end}}
     {{if .Token}}<input type="hidden" name="draft" value="{{.Token}}">{{end}}
     {{with .Recipe}}
     {{$recipeLang := .Language}}
-    <label>{{t $lang "Recipe title"}}<input name="title" type="text" required value="{{.Title}}" {{with $recipeLang}}lang="{{.}}"{{end}}></label>
+    <label>{{t $lang "Recipe title"}}<input name="title" type="text" required autofocus value="{{.Title}}" {{with $recipeLang}}lang="{{.}}"{{end}}></label>
     <label>{{t $lang "Description"}}<textarea class="form-control" name="description" rows="3" {{with $recipeLang}}lang="{{.}}"{{end}}>{{.Text}}</textarea></label>
     <p id="recipe-lines" class="muted">{{t $lang "One ingredient or step per line."}} {{t $lang "Start a group heading with ##, or put the cursor on the line and use Toggle group heading."}}</p>
     <div class="recipe-editor-group">
@@ -60,21 +87,9 @@
       </label>
     </div>
     {{end}}
-    <div class="actions"><button class="primary" aria-label="{{t $lang "Save recipe"}}" title="{{t $lang "Save recipe"}}">{{template "action-icon" "check"}}</button><a class="button" href="{{if $key}}/recipes/{{$key}}{{else}}/{{end}}" aria-label="{{t $lang "Cancel"}}" title="{{t $lang "Cancel"}}">{{template "action-icon" "close"}}</a>{{if .CanDelete}}<a class="button" href="/recipes/{{$key}}/delete" aria-label="{{t $lang "Delete recipe"}}" title="{{t $lang "Delete recipe"}}">{{template "action-icon" "trash"}}</a>{{end}}</div>
+    <div class="actions form-actions"><button type="submit" class="primary">{{if .Manual}}{{t $lang "Create"}}{{else}}{{t $lang "Save recipe"}}{{end}}</button><a data-cancel href="{{if $key}}/recipes/{{$key}}{{else}}/{{end}}">{{t $lang "Cancel"}}</a>{{if .CanDelete}}<a class="button" href="/recipes/{{$key}}/delete" aria-label="{{t $lang "Delete recipe"}}" title="{{t $lang "Delete recipe"}}">{{template "action-icon" "trash"}}</a>{{end}}</div>
   </form>
-  {{else}}
-  <form method="post" action="/import/link" data-import-form data-importing="{{t $lang "Reading recipe…"}}">
-    <label>{{t $lang "Recipe website URL"}}<input type="url" name="link" required maxlength="4096" value="{{.Link}}"></label>
-    <div class="actions"><button class="primary" aria-label="{{t $lang "Read recipe"}}" title="{{t $lang "Read recipe"}}">{{template "action-icon" "search"}}</button><a class="button" href="/" aria-label="{{t $lang "Cancel"}}" title="{{t $lang "Cancel"}}">{{template "action-icon" "close"}}</a></div>
-    <div class="import-progress" data-import-progress hidden>
-      <label for="link-import-progress">{{t $lang "Import progress"}}</label>
-      <progress id="link-import-progress" max="100"></progress>
-      <span role="status" data-import-status></span>
-    </div>
-  </form>
-  {{end}}
-  {{end}}
-</main>
+{{end}}
 {{end}}
 
 

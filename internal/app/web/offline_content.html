@@ -1,0 +1,7 @@
+{{define "offline-content"}}
+<section class="offline-library">
+  <ul class="offline-list" data-offline-list></ul>
+  <p data-offline-empty hidden>No recipes saved on this device yet.</p>
+  <button type="button" data-clear-offline aria-label="Clear offline copies" title="Clear offline copies">{{template "action-icon" "trash"}}</button>
+</section>
+{{end}}

@@ -1,8 +1,7 @@
 {{define "archive-review"}}
-<main class="link-import">
+<div class="link-import">
   {{$lang := .Lang}}
   {{with .ArchiveReview}}
-  <h1>{{t $lang "Review archive import"}}</h1>
   <p class="link-import-source">{{.Filename}} · {{printf (t $lang "%d recipes in the archive") .Total}}</p>
   {{if .NoMatch}}<p>{{t $lang "No clear collection match was found."}}</p>{{end}}
   {{if .Message}}<p class="link-import-error" role="alert">{{t $lang .Message}}</p>{{end}}
@@ -58,5 +57,5 @@
     </form>
   {{end}}
   {{end}}
-</main>
+</div>
 {{end}}

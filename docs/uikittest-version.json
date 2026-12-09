@@ -5,13 +5,13 @@
   ],
   "files": {
     "assets/app.css": {
-      "sha256": "7c460164bd23dd2017b022cba639c9b97060a2c6f121d7c6335dba3ee115ea70"
+      "sha256": "9cbae35eb8476eac12ecef92c9ca68d8b1827ba8d18a9278da9c8583bc842326"
     },
     "assets/app.js": {
-      "sha256": "cb8984f82064e3b9569ed869b59fd25987ca956a1b931af409a43895d6c08ed9"
+      "sha256": "ede990a92cfceb6b95c0ac2e815cba1d7068900f11f3e6b0ff7b7fe184a8fb51"
     },
     "assets/dialog.css": {
-      "sha256": "01c9377e0cbed5e16e06c96c47648cde2ce82f9c2c6fa831efe9046ffa05419f"
+      "sha256": "2f2fbc6b45d7070a4a469a29f49cb9e388bb73a27e7e08d644b53de7eb658be9"
     },
     "assets/dialog.js": {
       "sha256": "1df06527d5a7c28670d44bb14ab3fe589dac313fbf101a189aedd5bc345c4309"
@@ -27,16 +27,16 @@
         "play",
         "close"
       ],
-      "sha256": "e505fbb4b0186f6418c11bb880df05fb2ea84a51f4703ae909a3d53e57fa7388"
+      "sha256": "16f6a5e6525057253db04e4bb5c7bc3682ce69555c3a27bf279bd600b6d792ea"
     },
     "assets/list.css": {
-      "sha256": "0d75a41fde1772a3c318861227d5f6015a6d314efab9e701900ab12fc8df2723"
+      "sha256": "281ed56823ff5b3977c3300004efa9e0b569ad755a483d4d88ac23dd4d356d39"
     },
     "assets/list.js": {
       "sha256": "433d399134f83716969ca41b23f3df7db4c817f4b5ae3a4e9a5310c84108f563"
     },
     "assets/navigation.css": {
-      "sha256": "f60f26160a4c55ff6900b7a3f04a693eb9c45383e78b6e3ed1414d9cafa5e6de"
+      "sha256": "2a22c2182bb132b9d1eee507278288b2d6e5481e3d8f17d5990b5a08fee3aac3"
     },
     "assets/navigation.js": {
       "sha256": "55859f6f5f855227483fdab1ddbaab2df744804306778f880525e423db1bb341"
@@ -60,7 +60,7 @@
       "sha256": "f78483b7b1d5f2c0aa9522b9d7d7ea7f9b2deea0300924478d176ad42ba69b79"
     },
     "assets/toolbar.css": {
-      "sha256": "facc566fe6abb982b39ad830c5d5fd13b548127f8233c9acd37f2f5a3e9d8024"
+      "sha256": "b9bcffc22b0984cc46532f01c3426f8a20774fd73636bfe64464cd14d104751a"
     },
     "assets/toolbar.js": {
       "sha256": "036808becea250c8e31617d4e4a2ad6ac4c692cdba04dacf7c6272b0636afa66"
@@ -75,32 +75,13 @@
       "sha256": "22ece4db94c9ab91ef9d4a45d5cf605179c092797ffc6c8785ed7668f807178f"
     },
     "templates/toolbar.html": {
-      "sha256": "19c1116c69c53068514e13b395489b78bcdfb088134af6418151cf0804e68259"
+      "sha256": "9d00ff7df0867c651985af4ac395eacdeae46def04f8ba280fa1b3c720be5c6a"
     },
     "view_actions.go": {
       "sha256": "9121828cdb8ebccf5ba50e332612d5b3ebba45915c835c930dee0323e66d0031"
     }
   },
-  "local_source_changes": [
-    " M ui/assets/app.css",
-    " M ui/assets/app.js",
-    " M ui/assets/dialog.js",
-    " M ui/assets/list.css",
-    " M ui/assets/navigation.css",
-    " M ui/assets/navigation.js",
-    " M ui/assets/toolbar.css",
-    " M ui/assets/toolbar.js",
-    " M ui/navigation_test.go",
-    " M ui/navigation_test.js",
-    " M ui/templates/page.html",
-    " M ui/ui.go",
-    " M ui/ui_test.go",
-    "?? ui/header_test.go",
-    "?? ui/master_detail_test.go",
-    "?? ui/templates/toolbar.html",
-    "?? ui/view_actions.go",
-    "?? ui/view_actions_test.go"
-  ],
-  "revision": "b7decb4f759cf4b22763f8cb3a45d65de3f2dd3d",
+  "local_source_changes": [],
+  "revision": "5e4207a1cff7491494a99ae0f6334c2c51aef814",
   "source": "uikittest/ui"
 }

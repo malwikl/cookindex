@@ -99,8 +99,8 @@
     {{if .UnitChoice}}<input type="hidden" name="current_units" value="{{.UnitChoice}}">{{end}}
     {{template "field" (batchSizeField .Lang .ControlID .BatchSizes)}}
     <div class="unit-choices" role="group" aria-label="{{t .Lang "Units"}}">
-      <button type="submit" name="units" value="metric" aria-pressed="{{eq .Adapt.Units "metric"}}" aria-label="{{t .Lang "Metric"}}" title="{{t .Lang "Metric"}}">{{template "action-icon" "metric"}}</button>
-      <button type="submit" name="units" value="us" aria-pressed="{{eq .Adapt.Units "us"}}" aria-label="{{t .Lang "US customary"}}" title="{{t .Lang "US customary"}}">{{template "action-icon" "imperial"}}</button>
+      <button type="submit" name="units" value="metric" aria-pressed="{{eq .Adapt.Units "metric"}}" aria-label="{{t .Lang "Metric"}}" title="{{t .Lang "Metric"}}">{{template "action-icon" "metric"}}<span>{{t .Lang "Metric"}}</span></button>
+      <button type="submit" name="units" value="us" aria-pressed="{{eq .Adapt.Units "us"}}" aria-label="{{t .Lang "US customary"}}" title="{{t .Lang "US customary"}}">{{template "action-icon" "imperial"}}<span>{{t .Lang "US customary"}}</span></button>
     </div>
     <noscript><button class="primary" aria-label="{{t .Lang "Apply"}}" title="{{t .Lang "Apply"}}">{{template "action-icon" "check"}}</button></noscript>
   </form>
@@ -334,7 +334,7 @@
           </div>
         {{with .Text}}<p class="text recipe-description" {{with $.Selected.Language}}lang="{{.}}"{{end}}>{{.}}</p>{{end}}
         {{if or .Link .Yield .PrepTime .CookTime .TotalTime .Date}}
-        <dl class="facts">
+        <dl class="ui-facts">
           {{if .Yield}}<div><dt>{{t $lang "Yield"}}</dt><dd>{{.Yield}}</dd></div>{{end}}
           {{if .PrepTime}}<div><dt>{{t $lang "Prep"}}</dt><dd>{{template "timed-text" (instructionText .PrepTime $lang)}}</dd></div>{{end}}
           {{if .CookTime}}<div><dt>{{t $lang "Cook"}}</dt><dd>{{template "timed-text" (instructionText .CookTime $lang)}}</dd></div>{{end}}

@@ -1,4 +1,24 @@
 (() => {
+  const materialKey = "cookindex.material";
+  document.addEventListener("DOMContentLoaded", () => {
+    const body = document.body;
+    try {
+      if (body.hasAttribute("data-offline") || body.hasAttribute("data-offline-home")) {
+        const saved = localStorage.getItem(materialKey);
+        if (saved) window.UI?.setAppearance(saved);
+      } else {
+        const appearance = body.classList.contains("opaque") ? "opaque"
+          : body.classList.contains("more-translucent") ? "translucent" : "balanced";
+        localStorage.setItem(materialKey, appearance);
+      }
+    } catch {}
+  });
+  document.addEventListener("ui:preference-preview", event => {
+    if (event.target.id !== "material" || !navigator.onLine) return;
+    const appearance = { "0": "translucent", "1": "balanced", "2": "opaque" };
+    window.UI?.setAppearance(appearance[event.detail.value]);
+  });
+
   document.addEventListener("change", event => {
     const form = event.target.closest("form[data-auto-submit]");
     if (form && event.target.matches("select")) form.requestSubmit();
@@ -19,29 +39,11 @@
   addEventListener("storage", event => {
     if (event.key === "cookindex.compact") applyCompact(event.newValue === "true");
   });
-  // The library's existing client handles font size and its shortcuts.
-  if (document.querySelector(".library")) return;
-  const select = document.querySelector("#font-scale");
-  select?.closest("[data-font-setting]")?.removeAttribute("hidden");
-  let current = 100;
-  function apply(value) {
-    const scale = Number(value);
-    if (scale < 80 || scale > 160 || scale % 10 !== 0) return;
-    document.documentElement.style.fontSize = scale === 100 ? "" : scale + "%";
-    current = scale;
-    if (select) select.value = String(scale);
-    try {
-      if (scale === 100) localStorage.removeItem("myrecipes.fontScale");
-      else localStorage.setItem("myrecipes.fontScale", String(scale));
-    } catch {}
-  }
-  try { apply(localStorage.getItem("myrecipes.fontScale") || "100"); } catch { apply("100"); }
-  select?.addEventListener("change", () => apply(select.value));
-  document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
-        event.target.closest("input, textarea, select, [contenteditable]")) return;
-    if (!["+", "-", "0"].includes(event.key)) return;
-    event.preventDefault();
-    apply(event.key === "0" ? 100 : current + (event.key === "+" ? 10 : -10));
+  document.addEventListener("DOMContentLoaded", () => {
+    window.UI?.configureTextScale({
+      storageKey: "myrecipes.fontScale",
+      control: "[data-font-scale], #font-scale",
+      setting: "[data-font-setting]",
+    });
   });
 })();

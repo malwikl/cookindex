@@ -368,6 +368,7 @@ document.querySelector("main form[data-editable] [data-error-summary]")?.focus()
 
 // Applications choose values and persistence; the framework owns appearance.
 window.UI = Object.freeze({
+  configureTextScale,
   openDialog(id) { return window.UIPresentations?.open(document.getElementById(id)) || false; },
   closeDialog(id, result) { return window.UIPresentations?.requestClose(document.getElementById(id), result); },
   markFormSaved(form) { window.UIPresentations?.markSaved(form); },
@@ -414,3 +415,81 @@ window.addEventListener("pageshow", () => {
     form.querySelector("[data-submit-status]")?.remove();
   }
 });
+
+function configureTextScale({ storageKey, control, setting, min = 80, max = 160, step = 10 }) {
+  const root = document.documentElement;
+  let scale = 100;
+  const valid = value => value >= min && value <= max && (value - min) % step === 0;
+  function refresh() {
+    root.style.setProperty("--ui-text-scale", scale / 100);
+    document.querySelectorAll(control).forEach(select => {
+      select.value = String(scale);
+      select.closest(setting)?.removeAttribute("hidden");
+    });
+  }
+  function change(value) {
+    if (!valid(value)) return;
+    scale = value;
+    try {
+      if (value === 100) localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, String(value));
+    } catch {}
+    refresh();
+  }
+  try {
+    const saved = Number(localStorage.getItem(storageKey));
+    if (valid(saved)) scale = saved;
+  } catch {}
+  document.addEventListener("change", event => {
+    if (event.target.matches(control)) change(Number(event.target.value));
+  });
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
+        event.target.closest("input, textarea, select, [contenteditable]")) return;
+    const offsets = { "+": step, "-": -step, "0": 100 - scale };
+    if (!Object.hasOwn(offsets, event.key)) return;
+    event.preventDefault();
+    change(Math.min(max, Math.max(min, scale + offsets[event.key])));
+  });
+  addEventListener("storage", event => {
+    if (event.key !== storageKey) return;
+    const saved = Number(event.newValue ?? 100);
+    if (valid(saved)) {
+      scale = saved;
+      refresh();
+    }
+  });
+  document.addEventListener("appview", refresh);
+  refresh();
+}
+
+const fullscreenRoot = document.documentElement;
+const fullscreenControls = "[data-ui-fullscreen]";
+function updateFullscreenControls() {
+  const supported = document.fullscreenEnabled && fullscreenRoot.requestFullscreen;
+  const active = document.fullscreenElement === fullscreenRoot;
+  for (const button of document.querySelectorAll(fullscreenControls)) {
+    button.hidden = !supported;
+    button.toggleAttribute("data-active", active);
+    const label = active ? button.dataset.exit : button.dataset.enter;
+    button.setAttribute("aria-label", label);
+    button.title = label;
+  }
+}
+document.addEventListener("click", async event => {
+  const button = event.target.closest(fullscreenControls);
+  if (!button || button.hidden) return;
+  try {
+    if (document.fullscreenElement === fullscreenRoot) await document.exitFullscreen();
+    else await fullscreenRoot.requestFullscreen();
+  } catch {
+    const label = button.dataset.unavailable;
+    if (label) {
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    }
+  }
+});
+document.addEventListener("fullscreenchange", updateFullscreenControls);
+document.addEventListener("appview", updateFullscreenControls);
+updateFullscreenControls();

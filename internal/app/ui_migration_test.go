@@ -1,6 +1,7 @@
 package app
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -73,10 +74,21 @@ func TestCookingUsesUIShell(t *testing.T) {
 	}}}
 	p.Adapt.Scale = 1
 	renderSharedPage(w, p, p.Selected.Title, "cooking-content")
+	if strings.Contains(w.Body.String(), `<nav class="tabs"`) {
+		t.Error("cooking page should not render navigation tabs")
+	}
 	for _, want := range []string{"/ui/app.css", `id="cook"`, "Soup", "carrot", `id="steps"`, "/timer.js"} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("cooking page missing %q", want)
 		}
+	}
+	_, actions, found := strings.Cut(w.Body.String(), `class="toolbar-actions"`)
+	actions, _, _ = strings.Cut(actions, "</header>")
+	if !found || !strings.Contains(actions, "data-ui-fullscreen") {
+		t.Error("cooking fullscreen control must be in the toolbar actions")
+	}
+	if !strings.Contains(w.Body.String(), `class="ingredient ui-check-row"`) {
+		t.Error("cooking ingredients must use the framework checklist alignment")
 	}
 }
 
@@ -85,6 +97,9 @@ func TestOfflineCookingUsesCachedShell(t *testing.T) {
 	p := page{Lang: "en", Cooking: true, Offline: true, Selected: &entry{Key: "abc", recipe: recipe{Title: "Soup"}}}
 	p.Adapt.Scale = 1
 	renderSharedPage(w, p, p.Selected.Title, "cooking-content")
+	if strings.Contains(w.Body.String(), `<nav class="tabs"`) {
+		t.Error("cooking page should not render navigation tabs")
+	}
 	for _, want := range []string{`data-offline`, `href="/recipes/abc"`, "/ui/app.css", "/shared-pages.css"} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("offline cooking page missing %q", want)
@@ -206,7 +221,7 @@ func TestSettingsNavigationUsesFrameworkLinks(t *testing.T) {
 	body := w.Body.String()
 	for _, want := range []string{
 		`href="/settings/account"`, `href="/cookbooks"`, `href="/about"`,
-		`class="settings-row"`, `/ui/icons.svg#food`, `Cookbooks`,
+		`class="settings-row"`, `/ui/icons.svg#book`, `Cookbooks`,
 		`href="/export" download`, `/ui/icons.svg#download`, `Licenses`,
 		`https://github.com/malwikl/cookindex/releases`,
 	} {
@@ -449,5 +464,51 @@ func TestGermanShellLabels(t *testing.T) {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("German shell missing %q", want)
 		}
+	}
+}
+
+func TestMaterialPreferenceControlsFrameworkNavigation(t *testing.T) {
+	for _, choice := range []struct {
+		value, class string
+	}{
+		{"0", "more-translucent"},
+		{"1", ""},
+		{"2", "opaque"},
+	} {
+		t.Run(choice.value, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodPost, "/settings/material?return=%2Fcookbooks", strings.NewReader("value="+choice.value))
+			request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			saved := httptest.NewRecorder()
+			saveMaterial(saved, request)
+			result := saved.Result()
+			if result.StatusCode != http.StatusSeeOther || result.Header.Get("Location") != "/settings?return=%2Fcookbooks" {
+				t.Fatalf("unexpected save response: %d %q", result.StatusCode, result.Header.Get("Location"))
+			}
+			cookies := result.Cookies()
+			if len(cookies) != 1 {
+				t.Fatalf("expected one preference cookie, got %d", len(cookies))
+			}
+			request = httptest.NewRequest(http.MethodGet, "/settings", nil)
+			request.AddCookie(cookies[0])
+			p := page{}
+			w := httptest.NewRecorder()
+			settings(w, request, &p)
+			renderSettings(w, p)
+			body := w.Body.String()
+			for _, want := range []string{
+				`id="material" type="range" name="value" value="` + choice.value + `"`,
+				`/ui/icons.svg#cooking-pot`,
+				`/ui/icons.svg#book`,
+			} {
+				if !strings.Contains(body, want) {
+					t.Errorf("settings page missing %q", want)
+				}
+			}
+			for _, class := range []string{"more-translucent", "opaque"} {
+				if strings.Contains(body, `class="`+class+`"`) != (class == choice.class) {
+					t.Errorf("unexpected framework material class %q", class)
+				}
+			}
+		})
 	}
 }

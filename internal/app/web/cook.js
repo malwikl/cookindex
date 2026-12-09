@@ -21,9 +21,9 @@
       if (!cook && (key === "k" || key === "c")) {
         action = document.querySelector('.toolbar a[aria-keyshortcuts="K C"]');
       } else if (cook && (key === "f" || key === "v")) {
-        action = cook.querySelector("#fullscreen:not([hidden])");
+        action = document.querySelector("[data-ui-fullscreen]:not([hidden])");
       } else if (cook && key === "x") {
-        action = cook.querySelector(".cook-close");
+        action = document.querySelector(".cook-close, .toolbar-leading [data-ui-back]");
       }
       if (!action) return;
       event.preventDefault();
@@ -31,32 +31,25 @@
     }, {signal});
 
     if (!cook) return;
-    const fullscreen = document.querySelector("#fullscreen");
-
-    const fullscreenTarget = document.documentElement;
-    if (fullscreenTarget.requestFullscreen && document.fullscreenEnabled) {
-      fullscreen.hidden = false;
-      fullscreen.addEventListener("click", async () => {
-        try {
-          if (document.fullscreenElement) {
-            await document.exitFullscreen();
-          } else {
-            await fullscreenTarget.requestFullscreen();
-          }
-        } catch {
-          fullscreen.setAttribute("aria-label", fullscreen.dataset.unavailable);
-          fullscreen.title = fullscreen.dataset.unavailable;
-        }
-      });
-      document.addEventListener("fullscreenchange", () => {
-        const active = document.fullscreenElement === fullscreenTarget;
-        const label = active ? fullscreen.dataset.exit : fullscreen.dataset.enter;
-        fullscreen.toggleAttribute("data-active", active);
-        fullscreen.setAttribute("aria-label", label);
-        fullscreen.title = label;
-      }, {signal});
+    cook.classList.add("ui-reading-view");
+    // Saved offline pages may still contain the former navigation and cooking header.
+    if (document.body.hasAttribute("data-offline")) {
+      document.querySelector(".shell > .tabs")?.remove();
     }
+    const previousButton = cook.querySelector("#fullscreen");
+    if (previousButton) {
+      previousButton.setAttribute("data-ui-fullscreen", "");
+      previousButton.classList.add("control");
+      const actions = document.querySelector(".toolbar-actions");
+      if (actions) {
+        const previousHeader = previousButton.closest(".cook-header");
+        actions.prepend(previousButton);
+        previousHeader?.remove();
+      }
+    }
+    cook.querySelectorAll(".ingredient:not(.ui-check-row)").forEach(row => row.classList.add("ui-check-row"));
 
+    cook.querySelector("#instruction-scroll")?.classList.add("ui-viewport-reading-pane");
     const panes = [...cook.querySelectorAll(".cook-scroll")];
     const indicatorObservers = [];
     for (const pane of panes) {
@@ -78,7 +71,7 @@
     signal.addEventListener("abort", () => indicatorObservers.forEach((observer) => observer.disconnect()), {once: true});
 
     cook.addEventListener("keydown", (event) => {
-      if (event.defaultPrevented || cook.querySelector(".timer[open]") ||
+      if (event.defaultPrevented || document.querySelector(".timer[open]") ||
           event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
       const pane = event.target.closest(".cook-scroll");
       if (!pane) return;
@@ -130,12 +123,14 @@
       }
 
       controls.hidden = false;
-      document.querySelector("#steps").classList.add("single-step");
+      const stepContent = document.querySelector("#steps");
+      stepContent.classList.add("single-step");
+      stepContent.querySelectorAll(".instruction-list").forEach(list => list.classList.add("ui-list-unmarked"));
       show(0);
-      prev.addEventListener("click", () => show(current - 1));
-      next.addEventListener("click", () => show(current + 1));
+      prev.addEventListener("click", () => show(current - 1), {signal});
+      next.addEventListener("click", () => show(current + 1), {signal});
       document.addEventListener("keydown", (event) => {
-        if (event.defaultPrevented || cook.querySelector(".timer[open]")) return;
+        if (event.defaultPrevented || document.querySelector(".timer[open]")) return;
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         if (event.target.closest("input, textarea, select, [contenteditable], details")) return;
         switch (event.key) {

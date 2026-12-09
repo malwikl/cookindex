@@ -1,13 +1,16 @@
+/* Use the recipe page background across the CookIndex shell. */
+:root { --background: light-dark(#fffdf9, #191816); }
+
 /* CookIndex's appearance preference is application policy, not framework CSS. */
 :root[data-theme="light"] {
-  color-scheme: light; --background: #f2f2f7; --surface: #fff; --text: #1c1c1e; --muted: #636366;
+  color-scheme: light; --surface: #fff; --text: #1c1c1e; --muted: #636366;
   --accent: #0066cc; --switch-on: #248a3d; --icon-tile-background: #007aff;
   --selected: #e9e9ee; --edge: #c6c6c8; --danger: #b42318;
   --glass-regular: rgb(245 245 250 / 62%); --tab-selected: rgb(255 255 255 / 72%);
   --glass-shadow: 0 8px 24px rgb(0 0 0 / 10%);
 }
 :root[data-theme="dark"] {
-  color-scheme: dark; --background: #000; --surface: #1c1c1e; --text: #f5f5f7; --muted: #aeaeb2;
+  color-scheme: dark; --surface: #1c1c1e; --text: #f5f5f7; --muted: #aeaeb2;
   --accent: #64b5ff; --switch-on: #30d158; --icon-tile-background: #0a84ff;
   --selected: #3a3a3c; --edge: #545458; --danger: #ff6961;
   --glass-regular: rgb(38 38 40 / 62%); --tab-selected: rgb(255 255 255 / 16%);
@@ -41,10 +44,8 @@
 .toolbar .timer .actions { display: flex; gap: .5rem; margin-block-start: .5rem; }
 .toolbar .timer [hidden] { display: none !important; }
 
-/* The recipe palette belongs to the whole screen, including the shell and
- * safe-area gutters, not to an inset legacy-content panel. */
+/* Apply the recipe palette to its shell and content. */
 :root:has(.library) {
-  --background: light-dark(#fffdf9, #191816);
   --surface: light-dark(#fff, #24221f);
   --text: light-dark(#241f1b, #f3eee7);
   --muted: light-dark(#6f665f, #c0b6aa);
@@ -52,7 +53,7 @@
   --accent: light-dark(#2f7566, #a4d8c6);
   --selected: light-dark(#eef5f1, #293d34);
   --focus: var(--accent);
-  --glass-regular: light-dark(rgb(255 253 249 / 82%), rgb(25 24 22 / 82%));
+  --glass-regular: light-dark(rgb(255 253 249 / 62%), rgb(25 24 22 / 62%));
   --glass: var(--glass-regular);
   --tab-selected: light-dark(rgb(255 255 255 / 78%), rgb(255 253 249 / 12%));
 }
@@ -65,6 +66,12 @@
   background: var(--surface); color: var(--text); box-shadow: var(--glass-shadow);
 }
 .toolbar .adapt-form { position: absolute; inset-inline-end: 0; top: calc(100% + .5rem); z-index: 20; }
-.adapt-form .unit-choices { display: flex; gap: .5rem; }
+.adapt-form .unit-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
 .adapt-form .toolbar-icon { width: 1.25rem; height: 1.25rem; }
 .adapt-form [aria-pressed=true] { background: var(--selected); color: var(--accent); }
+
+/* Match the framework's translucent material to the active app theme. */
+:root[data-theme] .more-translucent {
+  --glass: light-dark(rgb(245 245 250 / 32%), rgb(30 30 32 / 32%));
+  --tab-selected: light-dark(rgb(255 255 255 / 48%), rgb(255 255 255 / 12%));
+}

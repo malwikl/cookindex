@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -60,6 +61,11 @@ var german = map[string]string{
 	"Use tighter spacing without reducing touch targets.": "Weniger Abstand, ohne die Berührungsflächen zu verkleinern.",
 	"Done":                                "Fertig",
 	"Reorder %s":                          "Reihenfolge von %s ändern",
+	"Appearance":                          "Darstellung",
+	"Translucency":                        "Transparenz",
+	"More translucent":                    "Transparenter",
+	"Balanced":                            "Ausgewogen",
+	"Reduced":                             "Reduziert",
 	"Reorder cookbooks":                   "Kochbücher umsortieren",
 	"Order saved":                         "Reihenfolge gespeichert",
 	"Could not save order. Try again.":    "Reihenfolge konnte nicht gespeichert werden. Versuche es erneut.",
@@ -332,9 +338,39 @@ func settings(w http.ResponseWriter, r *http.Request, p *page) {
 	p.Lang = language(r)
 	p.LanguageChoice = preference(r, "language", "de", "en")
 	p.Theme = preference(r, "theme", "light", "dark")
+	p.Material = preference(r, "material", "0", "1", "2")
 	w.Header().Set("Content-Language", p.Lang)
 	w.Header().Add("Vary", "Accept-Language")
 	w.Header().Add("Vary", "Cookie")
+}
+
+func (p page) materialValue() string {
+	if p.Material == "1" || p.Material == "2" {
+		return p.Material
+	}
+	return "0"
+}
+
+func saveMaterial(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Invalid form", http.StatusBadRequest)
+		return
+	}
+	value := r.PostForm.Get("value")
+	if value != "0" && value != "1" && value != "2" {
+		http.Error(w, "Invalid material preference", http.StatusBadRequest)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name: "material", Value: value, Path: "/", MaxAge: 365 * 24 * 60 * 60,
+		HttpOnly: true, SameSite: http.SameSiteLaxMode,
+	})
+	query := make(url.Values)
+	if back := settingsReturnURL(r.URL.Query().Get("return")); back != "/" {
+		query.Set("return", back)
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	http.Redirect(w, r, urlWithQuery("/settings", query), http.StatusSeeOther)
 }
 
 func applyPreferences(w http.ResponseWriter, r *http.Request) bool {

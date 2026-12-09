@@ -35,10 +35,21 @@
 .ui-toolbar-overflow li > details > summary { display: flex; justify-content: start; gap: .5rem; }
 .ui-toolbar-overflow li > :is(a, button) .sr-only,
 .ui-toolbar-overflow li > details > summary .sr-only { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; }
-.ui-toolbar-status { font-variant-numeric: tabular-nums; font-size: .75rem; white-space: nowrap; }
+.ui-toolbar-status { font-variant-numeric: tabular-nums; font-size: calc(.75rem * var(--ui-text-scale, 1)); white-space: nowrap; }
 .ui-toolbar-status:empty { display: none; }
 .toolbar[data-ui-toolbar] .ui-toolbar-overflow > summary { position: relative; }
 .ui-toolbar-overflow > summary .ui-toolbar-status { position: absolute; right: 0; top: -.5rem; padding: .1rem .3rem; border-radius: 1rem; background: var(--accent); color: var(--surface); }
 .toolbar[data-ui-toolbar][data-reorder-mode] > :is(.toolbar-leading, .search),
 .toolbar[data-ui-toolbar][data-reorder-mode] > .toolbar-actions > :not([data-reorder-done]) { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .toolbar[data-ui-toolbar] * { transition: none; } }
+
+:root:fullscreen:has([data-ui-fullscreen][data-active]) .shell :is(.toolbar-leading, .toolbar-title, .search, .tabs) {
+  display: none;
+}
+:root:fullscreen:has([data-ui-fullscreen][data-active]) .shell .toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+[data-ui-fullscreen] .fullscreen-exit,
+[data-ui-fullscreen][data-active] .fullscreen-enter { display: none; }
+[data-ui-fullscreen][data-active] .fullscreen-exit { display: inline; }

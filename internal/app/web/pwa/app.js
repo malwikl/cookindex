@@ -1,48 +1,6 @@
 (() => {
   const root = document.documentElement;
 
-  const minFontScale = 80;
-  const maxFontScale = 160;
-  const fontScaleStep = 10;
-  let fontScale = 100;
-  try {
-    const savedScale = Number(localStorage.getItem("myrecipes.fontScale"));
-    if (savedScale >= minFontScale && savedScale <= maxFontScale && savedScale % fontScaleStep === 0) {
-      fontScale = savedScale;
-    }
-  } catch {}
-
-  function applyFontScale() {
-    root.style.fontSize = fontScale === 100 ? "" : fontScale + "%";
-    const select = document.querySelector("[data-font-scale], #font-scale");
-    if (select) {
-      select.value = String(fontScale);
-      select.closest("[data-font-setting]").hidden = false;
-    }
-  }
-
-  function setFontScale(value) {
-    fontScale = Math.max(minFontScale, Math.min(maxFontScale, value));
-    try {
-      if (fontScale === 100) localStorage.removeItem("myrecipes.fontScale");
-      else localStorage.setItem("myrecipes.fontScale", fontScale);
-    } catch {}
-    applyFontScale();
-  }
-
-  document.addEventListener("change", (event) => {
-    if (event.target.matches("[data-font-scale], #font-scale")) setFontScale(Number(event.target.value));
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
-        event.target.closest("input, textarea, select, [contenteditable]")) return;
-    if (!["+", "-", "0"].includes(event.key)) return;
-    event.preventDefault();
-    setFontScale(event.key === "0" ? 100 : fontScale + (event.key === "+" ? fontScaleStep : -fontScaleStep));
-  });
-  document.addEventListener("appview", applyFontScale);
-  applyFontScale();
-
   function rememberAppearance() {
     try {
       localStorage.setItem("myrecipes.theme", root.dataset.theme || "auto");

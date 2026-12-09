@@ -79,8 +79,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+{{if eq .Theme "light"}}<meta name="theme-color" content="#fffdf9">
+{{else if eq .Theme "dark"}}<meta name="theme-color" content="#191816">
+{{else}}<meta name="theme-color" content="#fffdf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191816" media="(prefers-color-scheme: dark)">
+{{end}}
   <title>{{.Title}} · {{.App}}</title>
 <script src="/ui/navigation.js"></script>
 <link rel="stylesheet" href="/ui/app.css">

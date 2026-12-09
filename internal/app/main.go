@@ -130,6 +130,7 @@ type page struct {
 	CollectionID                             int64
 	Query, Category, Filter, Error, Imported string
 	Lang, LanguageChoice, Theme, UnitChoice  string
+	Material                                 string
 	Cooking, Grouped, CanGroup, Offline      bool
 	AuthEnabled                              bool
 	Adapt                                    adaptation
@@ -203,6 +204,12 @@ var sharedRenderer = func() *ui.Renderer {
 		"sections":      recipeSections, "ingredientSections": ingredientSections,
 		"ingredient": formatIngredient, "instructions": instructionSections,
 		"step": formatStep, "durationParts": durationParts,
+		"cookingFullscreen": func(lang string) struct{ Enter, Exit, Unavailable, Shortcuts string } {
+			return struct{ Enter, Exit, Unavailable, Shortcuts string }{
+				Enter: translate(lang, "Enter fullscreen"), Exit: translate(lang, "Exit fullscreen"),
+				Unavailable: translate(lang, "Fullscreen unavailable"), Shortcuts: "F V",
+			}
+		},
 		"instructionText": func(text, lang string) struct{ Text, Lang string } { return struct{ Text, Lang string }{text, lang} },
 	}
 	icons := strings.SplitN(markup, `{{define "categories"}}`, 2)[0]
@@ -442,6 +449,9 @@ func renderSharedPage(w http.ResponseWriter, p page, titleKey, content string) {
 	var refresh *ui.Refresh
 	mainPage := false
 	toolbarName := "shared-timer"
+	if p.Cooking {
+		toolbarName = "cooking-actions"
+	}
 	if p.Cookbooks != nil {
 		toolbarName = "cookbook-toolbar"
 		scripts = append(scripts, "/cookbooks.js")
@@ -460,11 +470,16 @@ func renderSharedPage(w http.ResponseWriter, p page, titleKey, content string) {
 			back = "/cookbooks"
 		}
 	}
+	var tabs []ui.Link
+	if !p.Cooking {
+		tabs = tabsWithSettingsReturn(p.Lang, section, back)
+	}
 	err := sharedRenderer.Render(w, ui.Page{
+		MoreTranslucent: p.materialValue() == "0", Opaque: p.materialValue() == "2",
 		Language: p.Lang, Theme: p.Theme, LanguageChoice: p.LanguageChoice,
 		App: "CookIndex", Title: title, Heading: title,
 		Back: back, Depth: 1, Section: section, Narrow: !p.Cooking, Main: mainPage,
-		Tabs:        tabsWithSettingsReturn(p.Lang, section, back),
+		Tabs:        tabs,
 		ViewActions: &ui.ViewActions{Menus: toolbarMenus, Links: toolbarLinks, Template: toolbarName},
 		Labels:      shellLabels(p.Lang), Refresh: refresh,
 		Content: content, Data: p, Offline: p.Offline,
@@ -477,8 +492,8 @@ func renderSharedPage(w http.ResponseWriter, p page, titleKey, content string) {
 
 func sharedDestinations(lang string) []ui.Link {
 	return []ui.Link{
-		{Label: translate(lang, "Recipe collection"), URL: "/", Icon: "home"},
-		{Label: translate(lang, "Cookbooks"), URL: "/cookbooks", Icon: "food"},
+		{Label: translate(lang, "Recipe collection"), URL: "/", Icon: "cooking-pot"},
+		{Label: translate(lang, "Cookbooks"), URL: "/cookbooks", Icon: "book"},
 		{Label: translate(lang, "Help & About"), URL: "/about", Icon: "settings"},
 	}
 }
@@ -493,8 +508,8 @@ func shellLabels(lang string) ui.Labels {
 
 func sharedTabs(lang, section string) []ui.Link {
 	return []ui.Link{
-		{ID: "recipes", Label: translate(lang, "Recipes"), URL: "/", Icon: "home", Active: section == "collection", Current: section == "collection"},
-		{ID: "cookbooks", Label: translate(lang, "Cookbooks"), URL: "/cookbooks", Icon: "food", Active: section == "cookbooks", Current: section == "cookbooks"},
+		{ID: "recipes", Label: translate(lang, "Recipes"), URL: "/", Icon: "cooking-pot", Active: section == "collection", Current: section == "collection"},
+		{ID: "cookbooks", Label: translate(lang, "Cookbooks"), URL: "/cookbooks", Icon: "book", Active: section == "cookbooks", Current: section == "cookbooks"},
 		{ID: "settings", Label: translate(lang, "Settings"), URL: "/settings", Icon: "settings", Active: section == "settings", Current: section == "settings", FullNavigation: true},
 	}
 }
@@ -564,6 +579,22 @@ func settingsData(p page) settingsPageData {
 			{Label: translate(p.Lang, "Release version"), Value: p.Version(), URL: p.ReleaseURL()},
 		}}},
 	}
+	materialURL := "/settings/material"
+	if data.ReturnURL != "/" {
+		materialURL = urlWithQuery(materialURL, url.Values{"return": {data.ReturnURL}})
+	}
+	data.Groups = append(data.Groups, ui.SettingsGroup{
+		Title: translate(p.Lang, "Appearance"),
+		Rows: []ui.SettingsRow{{Slider: &ui.Slider{
+			ID: "material", Label: translate(p.Lang, "Translucency"), URL: materialURL,
+			Value: p.materialValue(), Min: "0", Max: "2", Step: "1",
+			Stops: []ui.Option{
+				{Value: "0", Label: translate(p.Lang, "More translucent")},
+				{Value: "1", Label: translate(p.Lang, "Balanced")},
+				{Value: "2", Label: translate(p.Lang, "Reduced")},
+			},
+		}}},
+	})
 	if p.AuthEnabled {
 		data.Groups[0].Rows = append([]ui.SettingsRow{{Label: translate(p.Lang, "Account and access"), URL: "/settings/account", Icon: "settings"}}, data.Groups[0].Rows...)
 	}
@@ -573,6 +604,7 @@ func settingsData(p page) settingsPageData {
 func renderSettings(w http.ResponseWriter, p page) {
 	title := translate(p.Lang, "Settings")
 	err := sharedRenderer.Render(w, ui.Page{
+		MoreTranslucent: p.materialValue() == "0", Opaque: p.materialValue() == "2",
 		Language: p.Lang, Theme: p.Theme, LanguageChoice: p.LanguageChoice,
 		App: "CookIndex", Title: title, Depth: 0, Section: "settings", Narrow: true, Main: true,
 		Tabs:    settingsTabs(p),
@@ -803,6 +835,7 @@ func renderLibrary(w http.ResponseWriter, p page) {
 		destinations, selection = nil, nil
 	}
 	err := libraryRenderer.Render(w, ui.Page{
+		MoreTranslucent: p.materialValue() == "0", Opaque: p.materialValue() == "2",
 		Language: p.Lang, Theme: p.Theme, LanguageChoice: p.LanguageChoice,
 		App: "CookIndex", Title: heading, TitleSubtitle: subtitle, CompactTitle: true, Main: p.Selected == nil, Back: parent,
 		DestinationGroups: destinations, DestinationSelection: selection, Tabs: tabs,
@@ -948,6 +981,7 @@ func Run() {
 	mux.HandleFunc("GET /{$}", a.browse)
 	mux.HandleFunc("GET /cookbooks", a.cookbooks)
 	mux.HandleFunc("POST /cookbooks", a.changeCookbooks)
+	mux.HandleFunc("POST /settings/material", saveMaterial)
 	mux.HandleFunc("GET /settings", func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
 		if grouping := query.Get("grouping"); (grouping == "on" || grouping == "off") && query.Get("return") != "" {

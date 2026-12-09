@@ -58,3 +58,39 @@ body[data-reorder-mode] [data-refresh-button] { display: none !important; }
     content: ""; display: block; block-size: var(--header-height); pointer-events: none;
   }
 }
+
+/* Use when list position is announced by a separate control. */
+.ui-list-unmarked { list-style: none; padding-inline-start: 0; }
+
+/* Let a reading pane use the viewport while allowing the page to scroll on short screens. */
+.ui-viewport-reading-pane {
+  max-block-size: max(12rem, calc(100dvh - var(--header-height, 5rem) - 11rem - 2 * var(--ui-reading-gap, .75rem) - env(safe-area-inset-bottom)));
+}
+
+main:has(> .ui-reading-view) > .page-title { margin-block-start: 2rem; }
+
+.ui-reading-view { --ui-reading-gap: clamp(.25rem, calc(2dvh - .5rem), 1.25rem); }
+
+:where(h2) + :has(> .ui-viewport-reading-pane),
+:has(> .ui-viewport-reading-pane) + :where(div) { margin-block-start: var(--ui-reading-gap, .75rem); }
+
+.ui-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  align-items: start;
+  gap: .75rem 1rem;
+  margin: 0;
+  font-size: calc(.875rem * var(--ui-text-scale, 1));
+}
+.ui-facts > div {
+  display: grid;
+  gap: .125rem;
+  min-inline-size: 0;
+}
+.ui-facts dt {
+  color: var(--muted);
+  font-size: calc(.8125rem * var(--ui-text-scale, 1));
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ui-facts dd { margin: 0; overflow-wrap: anywhere; }

@@ -44,3 +44,12 @@
   {{end}}
 </div>
 {{end}}
+
+{{define "fullscreen-control"}}
+<button class="control" data-ui-fullscreen type="button" aria-keyshortcuts="{{.Shortcuts}}"
+  aria-label="{{.Enter}}" title="{{.Enter}}" data-enter="{{.Enter}}" data-exit="{{.Exit}}"
+  data-unavailable="{{.Unavailable}}" hidden>
+  <span class="fullscreen-enter">{{template "icon" "fullscreen"}}</span>
+  <span class="fullscreen-exit">{{template "icon" "fullscreen-exit"}}</span>
+</button>
+{{end}}

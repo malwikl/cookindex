@@ -12,10 +12,13 @@ import (
 var pwaAssets embed.FS
 
 func (a app) registerPWA(mux *http.ServeMux) {
-	mux.HandleFunc("GET /offline", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /offline", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache")
+		p := page{Lang: "en", Material: preference(r, "material", "0", "1", "2")}
+		w.Header().Add("Vary", "Cookie")
 		err := sharedRenderer.Render(w, ui.Page{
-			Language: "en", App: "CookIndex", Title: "Offline recipes",
+			MoreTranslucent: p.materialValue() == "0", Opaque: p.materialValue() == "2",
+			Language: "en", Theme: preference(r, "theme", "light", "dark"), App: "CookIndex", Title: "Offline recipes",
 			Section: "collection", Main: true, Narrow: true, OfflineHome: true,
 			Tabs:    sharedTabs("en", "collection"),
 			Content: "offline-content", ViewActions: &ui.ViewActions{Template: "shared-timer"}, Data: page{Lang: "en"},

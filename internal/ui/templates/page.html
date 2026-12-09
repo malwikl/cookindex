@@ -1,0 +1,157 @@
+{{define "icon"}}{{if .}}<svg class="icon" aria-hidden="true" focusable="false"><use href="/ui/icons.svg#{{.}}"></use></svg>{{end}}{{end}}
+{{define "link"}}<a href="{{.URL}}" {{if .Download}}download{{end}} {{if .Key}}data-toolbar-key="{{.Key}}"{{end}} data-toolbar-priority="{{if .Priority}}100{{else}}{{.OverflowPriority}}{{end}}" {{if .NeverOverflow}}data-toolbar-never-overflow{{end}} {{if .Back}}data-ui-back data-full-navigation{{else if .FullNavigation}}data-full-navigation{{end}} {{if .AriaLabel}}aria-label="{{.AriaLabel}}"{{end}} {{if .Title}}title="{{.Title}}"{{end}} {{if .KeyShortcuts}}aria-keyshortcuts="{{.KeyShortcuts}}"{{end}} {{if .Current}}aria-current="page"{{end}} {{if or .Active .Class}}class="{{if .Class}}{{.Class}}{{end}}{{if and .Class .Active}} {{end}}{{if .Active}}selected{{end}}"{{end}} {{if .OpensForm}}data-sheet{{end}} {{if .ClearsSearch}}data-clear-search{{end}}>{{template "icon" .Icon}}<span{{if .HideLabel}} class="sr-only"{{end}}>{{.Label}}</span></a>{{end}}
+{{define "button"}}<button type="{{if .Type}}{{.Type}}{{else}}button{{end}}" {{if .Class}}class="{{.Class}}"{{end}} {{if .Name}}name="{{.Name}}" value="{{.Value}}"{{end}} {{if .KeyShortcuts}}aria-keyshortcuts="{{.KeyShortcuts}}"{{end}} {{if .HideLabel}}aria-label="{{.Label}}" title="{{.Label}}"{{end}} {{if .Disabled}}disabled{{end}}>{{template "icon" .Icon}}<span{{if .HideLabel}} class="sr-only"{{end}}>{{.Label}}</span></button>{{end}}
+{{define "card"}}<li><a href="{{.URL}}" data-full-navigation {{if .Current}}aria-current="page"{{end}}>
+  {{if .Image}}<img src="{{.Image}}" {{if .Priority}}fetchpriority="high"{{else}}loading="lazy"{{end}} alt="" width="72" height="72">{{end}}
+  <span><strong {{with .Language}}lang="{{.}}"{{end}}>{{.Title}}</strong>
+    {{with .Meta}}<small class="card-meta">{{range .}}{{if .}}<span>{{.}}</span>{{end}}{{end}}</small>{{end}}
+    {{with .Description}}<small class="card-description">{{.}}</small>{{end}}
+    {{with .Tags}}<small class="card-categories">{{range .}}{{if .}}<span>{{.}}</span>{{end}}{{end}}</small>{{end}}
+  </span>
+</a></li>{{end}}
+{{define "command"}}<form action="{{.URL}}" method="post"><button name="value" value="{{.Value}}">{{.Label}}</button></form>{{end}}
+{{define "fields"}}{{range $name,$value := .}}<input type="hidden" name="{{$name}}" value="{{$value}}">{{end}}{{end}}
+{{define "field-state"}}{{if .Required}}required{{end}} {{if .Disabled}}disabled{{end}} {{if .ReadOnly}}readonly{{end}} {{if .Error}}aria-invalid="true"{{end}} aria-describedby="{{.ID}}-hint {{.ID}}-error"{{end}}
+{{define "field"}}
+<div class="field field-{{.Kind}}{{if and (eq .Kind "radio") (eq .ChoiceStyle "checkmark")}} field-checkmarks{{end}}{{if or (not .Kind) (eq .Kind "text") (eq .Kind "email") (eq .Kind "url") (eq .Kind "tel") (eq .Kind "search")}} field-entry{{end}}">
+  {{if or (eq .Kind "radio") (eq .Kind "checkboxes")}}
+  <fieldset id="{{.ID}}" tabindex="-1" {{if .Disabled}}disabled{{end}} aria-describedby="{{.ID}}-hint {{.ID}}-error" {{if .Error}}aria-invalid="true"{{end}}>
+    <legend{{if .HideLabel}} class="sr-only"{{end}}>{{.Label}}{{if .Required}} <span class="required">({{if .RequiredLabel}}{{.RequiredLabel}}{{else}}required{{end}})</span>{{end}}</legend>
+    {{$field := .}}{{range $i, $option := .Options}}
+    <label class="choice" for="{{$field.ID}}-{{$i}}"><span>{{.Label}}</span>
+       <input id="{{$field.ID}}-{{$i}}" type="{{if eq $field.Kind "radio"}}radio{{else}}checkbox{{end}}" name="{{$field.Name}}" value="{{.Value}}" {{if or .Selected (eq $field.Value .Value)}}checked{{end}} {{if .Disabled}}disabled{{end}} {{if and $field.Required (eq $field.Kind "radio")}}required{{end}}>
+      {{if and (eq $field.Kind "radio") (eq $field.ChoiceStyle "checkmark")}}<span class="choice-check" aria-hidden="true">{{template "icon" "check"}}</span>{{end}}
+    </label>{{end}}
+  </fieldset>
+  {{else}}
+  <label for="{{.ID}}"{{if .HideLabel}} class="sr-only"{{end}}>{{.Label}}{{if .Required}} <span class="required">({{if .RequiredLabel}}{{.RequiredLabel}}{{else}}required{{end}})</span>{{end}}</label>
+  {{if eq .Kind "select"}}
+  <div class="select-control">
+  <select id="{{.ID}}" name="{{.Name}}" {{if .KeyShortcuts}}aria-keyshortcuts="{{.KeyShortcuts}}"{{end}} {{template "field-state" .}}>
+    {{$value := .Value}}{{range .Options}}<option value="{{.Value}}" {{if or .Selected (eq .Value $value)}}selected{{end}} {{if .Disabled}}disabled{{end}}>{{.Label}}</option>{{end}}
+  </select>
+  {{template "icon" "select"}}
+  </div>
+  {{else if eq .Kind "textarea"}}
+  <textarea id="{{.ID}}" name="{{.Name}}" rows="5" {{if .Placeholder}}placeholder="{{.Placeholder}}"{{end}} {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{template "field-state" .}}>{{.Value}}</textarea>
+  {{else}}
+  <input id="{{.ID}}" name="{{.Name}}" type="{{if eq .Kind "switch"}}checkbox{{else if .Kind}}{{.Kind}}{{else}}text{{end}}" {{if eq .Kind "switch"}}role="switch"{{end}} value="{{if or (eq .Kind "switch") (eq .Kind "checkbox")}}on{{else}}{{.Value}}{{end}}" {{if .Placeholder}}placeholder="{{.Placeholder}}"{{end}} {{if .Accept}}accept="{{.Accept}}"{{end}} {{if .Checked}}checked{{end}} {{if .Autocomplete}}autocomplete="{{.Autocomplete}}"{{end}} {{if .InputMode}}inputmode="{{.InputMode}}"{{end}} {{if .Min}}min="{{.Min}}"{{end}} {{if .Max}}max="{{.Max}}"{{end}} {{if .Step}}step="{{.Step}}"{{end}} {{if .MaxLength}}maxlength="{{.MaxLength}}"{{end}} {{template "field-state" .}}>
+  {{if eq .Kind "range"}}<output for="{{.ID}}">{{.Value}}</output>{{end}}
+  {{end}}{{end}}
+  <small id="{{.ID}}-hint" class="hint">{{.Hint}}</small>
+  <p id="{{.ID}}-error" class="field-error">{{.Error}}</p>
+</div>
+{{end}}
+{{define "form"}}
+<form id="{{.ID}}" {{if .Groups}}class="grouped-form"{{end}} action="{{.URL}}" method="{{if .Method}}{{.Method}}{{else}}post{{end}}" {{if .Encoding}}enctype="{{.Encoding}}"{{end}} {{if not .Untracked}}data-editable{{end}} aria-labelledby="{{.ID}}-title">
+  <h2 id="{{.ID}}-title">{{.Title}}</h2>
+  {{if .Description}}<p class="subtitle">{{.Description}}</p>{{end}}
+  {{if or .Error .Errors}}<div class="error-summary" tabindex="-1" data-error-summary><h3>Check your entry</h3>{{if .Error}}<p>{{.Error}}</p>{{end}}<ul>{{range .Errors}}<li><a href="#{{.ID}}">{{.Label}}: {{.Error}}</a></li>{{end}}</ul></div>{{end}}
+  {{template "fields" .Hidden}}
+  {{$form := .}}{{range .Fields}}{{template "field" ($form.Field .)}}{{end}}
+  {{range .Groups}}<fieldset class="form-group"><legend>{{.Title}}</legend><div class="form-cells">{{range .Fields}}{{template "field" ($form.Field .)}}{{end}}</div>{{if .Help}}<p class="hint group-help">{{.Help}}</p>{{end}}</fieldset>{{end}}
+   <div class="form-actions">{{if .CancelURL}}<a data-cancel href="{{.CancelURL}}">Cancel</a>{{end}}<button class="primary" type="submit" {{if .SubmitDisabled}}disabled{{end}}>{{.Submit}}</button></div>
+  <p role="status" class="message" data-form-status></p>
+</form>
+{{end}}
+{{define "settings-icon"}}{{if .}}<span class="settings-icon">{{template "icon" .}}</span>{{end}}{{end}}
+{{define "settings"}}
+{{range .}}<section class="settings-group">{{if .Title}}<h2>{{.Title}}</h2>{{end}}<ul class="settings-list">
+{{range .Rows}}<li {{if .Icon}}class="has-icon"{{end}}>
+{{if .Toggle}}<form class="settings-row preference" action="{{.Toggle.URL}}" method="post">
+{{template "settings-icon" .Icon}}{{with .Toggle}}
+<label for="{{.ID}}">{{.Label}}</label><input id="{{.ID}}" type="checkbox" role="switch" name="value" value="on" {{if .On}}checked{{end}}><button>Apply</button><span class="sr-only" role="status"></span></form>{{end}}
+{{else if .Slider}}{{with .Slider}}<form class="settings-row preference slider-preference" action="{{.URL}}" method="post">
+<label for="{{.ID}}">{{.Label}}</label>
+<input id="{{.ID}}" type="range" name="value" value="{{.Value}}" min="{{.Min}}" max="{{.Max}}" step="{{.Step}}" aria-valuetext="{{.ValueLabel}}" {{if .Hint}}aria-describedby="{{.ID}}-hint"{{end}}>
+<div class="slider-stops" aria-hidden="true">{{range .Stops}}<span data-value="{{.Value}}">{{.Label}}</span>{{end}}</div>
+{{if .Hint}}<p class="hint slider-hint" id="{{.ID}}-hint">{{.Hint}}</p>{{end}}
+<button>Apply</button><span class="sr-only" role="status"></span></form>{{end}}
+{{else if .Select}}{{with .Select}}<form class="settings-row preference" action="{{.URL}}" method="post">
+<label for="{{.ID}}">{{.Label}}</label><select id="{{.ID}}" name="value">{{$value := .Value}}{{range .Options}}<option value="{{.Value}}" {{if eq .Value $value}}selected{{end}} {{if .Disabled}}disabled{{end}}>{{.Label}}</option>{{end}}</select>
+<button>Apply</button><span class="sr-only" role="status"></span></form>{{end}}
+{{else if .URL}}<a class="settings-row" href="{{.URL}}">{{template "settings-icon" .Icon}}<span class="settings-label">{{.Label}}{{if .Description}}<small>{{.Description}}</small>{{end}}</span>{{if .Value}}<span class="settings-value">{{.Value}}</span>{{end}}<span class="disclosure" aria-hidden="true">{{template "icon" "back"}}</span></a>
+{{else}}<div class="settings-row">{{template "settings-icon" .Icon}}<span class="settings-label">{{.Label}}{{if .Description}}<small>{{.Description}}</small>{{end}}</span><span class="settings-value">{{.Value}}</span></div>{{end}}
+</li>{{end}}</ul>{{if .Footer}}<p class="settings-footer{{if .FallbackFooter}} enhanced-only{{end}}">{{.Footer}}</p>{{end}}{{if .FallbackFooter}}<noscript><p class="settings-footer">{{.FallbackFooter}}</p></noscript>{{end}}</section>{{end}}
+{{end}}
+{{define "page"}}<!doctype html>
+<html lang="{{if .Language}}{{.Language}}{{else}}en{{end}}" {{if .Theme}}data-theme="{{.Theme}}"{{end}} {{if .LanguageChoice}}data-language-choice="{{.LanguageChoice}}"{{end}}><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <title>{{.Title}} · {{.App}}</title>
+<script src="/ui/navigation.js"></script>
+<link rel="stylesheet" href="/ui/app.css">
+<link rel="stylesheet" href="/ui/swipeout.css">
+<link rel="stylesheet" href="/ui/dialog.css">
+<link rel="stylesheet" href="/ui/refresh.css">
+{{range .Stylesheets}}<link rel="stylesheet" href="{{.}}">{{end}}
+<link rel="stylesheet" href="/ui/overlay.css">
+<link rel="stylesheet" href="/ui/navigation.css">
+<link rel="stylesheet" href="/ui/list.css">
+<link rel="stylesheet" href="/ui/fields.css">
+<link rel="stylesheet" href="/ui/toolbar.css">
+{{if .Manifest}}<link rel="manifest" href="{{.Manifest}}">{{end}}
+{{if .TouchIcon}}<link rel="apple-touch-icon" href="{{.TouchIcon}}">{{end}}
+{{if .Script}}<script src="{{.Script}}" defer></script>{{end}}
+{{range .Scripts}}<script src="{{.}}" defer></script>{{end}}
+<script src="/ui/app.js" defer></script>
+<script src="/ui/dialog.js" defer></script>
+<script src="/ui/swipeout.js" defer></script>
+<script src="/ui/refresh.js" defer></script>
+<script src="/ui/list.js" defer></script>
+<script src="/ui/toolbar.js" defer></script>
+<script src="/ui/overlay.js" defer></script>
+</head><body {{if .Offline}}data-offline{{end}} {{if .OfflineHome}}data-offline-home{{end}} {{if .RecipeTitle}}data-recipe-title="{{.RecipeTitle}}"{{end}} {{if .Opaque}}class="opaque"{{else if .MoreTranslucent}}class="more-translucent"{{end}} {{if .Narrow}}data-layout="narrow"{{end}} {{if .CompactTitle}}data-title="compact"{{end}} {{if .HideTabLabels}}data-tab-labels-hidden{{end}} {{if .Compact}}data-density="compact"{{end}} {{if .Accent}}data-accent="{{.Accent}}"{{end}}>
+{{if .Background}}<div class="app-background" aria-hidden="true"><img src="{{.Background}}" alt="" decoding="async" fetchpriority="high"></div>{{end}}
+<a class="skip-link" href="#main">{{.Text "skip"}}</a>
+<header class="shell">
+  {{template "toolbar" .}}
+  {{template "header-tabs" .}}
+</header>
+<main id="main" tabindex="-1" data-section="{{.Section}}" data-depth="{{.Depth}}" {{with .Refresh}}data-pull-to-refresh data-refresh-pull="{{.Text "pull"}}" data-refresh-release="{{.Text "release"}}" data-refresh-busy="{{.Text "busy"}}" data-refresh-error="{{.Text "error"}}"{{end}}>
+  {{with .Refresh}}{{template "refresh-control" .}}{{end}}
+  <div class="page-title{{if .CompactTitle}} sr-only{{end}}"><h1 {{if .OfflineHome}}data-offline-heading{{end}}>{{.Title}}</h1>{{if .TitleSubtitle}}<p class="title-subtitle">{{.TitleSubtitle}}</p>{{end}}</div>
+  {{if .Notice}}<p role="status" class="message">{{.Notice}}</p>{{end}}
+  {{with .NoticeCommand}}{{template "command" .}}{{end}}
+  {{if .Refresh}}<div class="ui-refresh-content">{{end}}
+    {{template "content" .}}
+  {{if .Dialogs}}<section class="ui-dialog-examples" aria-label="Presentation examples">{{range .Dialogs}}{{template "dialog" .}}{{end}}</section>{{end}}
+  {{if .Refresh}}</div>{{end}}
+</main>
+{{if and .Form (not .OpenForm)}}<dialog class="ui-sheet" data-ui-sheet aria-labelledby="{{.Form.ID}}-title" id="sheet">{{template "form" .Form}}</dialog>{{end}}
+</body></html>{{end}}
+{{define "content"}}
+   {{template "settings" .Settings}}
+  {{range .Forms}}<section class="standalone-form">{{template "form" .}}</section>{{end}}
+  {{if and .Form .OpenForm}}<section class="standalone-form sheet-fallback">{{template "form" .Form}}</section>{{end}}
+  <div class="content">
+    <div {{if not .Main}}class="detail-sidebar"{{end}}>
+    {{if .Segments}}<nav class="segments" aria-label="{{.SegmentLabel}}">{{range .Segments}}{{template "link" .}}{{end}}</nav>{{end}}
+    <section id="results" aria-label="{{if .Heading}}{{.Heading}}{{else}}Results{{end}}">
+      {{if .Heading}}<h2>{{.Heading}}</h2>{{end}}
+      {{if .Empty}}<p>{{.Empty}}</p>{{with .EmptyLink}}{{template "link" .}}{{end}}{{end}}
+      {{if .Rows}}<ul class="rows">
+        {{range .Rows}}
+        <li class="row">
+          {{if .URL}}<a class="row-body ui-row-navigation {{if .Current}}selected{{end}}" href="{{.URL}}" {{if .Current}}aria-current="page"{{end}}>{{else}}<div class="row-body">{{end}}
+            {{if .Icon}}<span class="thumbnail">{{template "icon" .Icon}}</span>{{end}}
+            <span><strong>{{.Title}}</strong><small>{{.Subtitle}}</small></span>
+          {{if .URL}}</a>{{else}}</div>{{end}}
+          {{if .Feedback}}<p class="message row-feedback" role="status">{{.Feedback}}</p>{{end}}
+          {{if .Commands}}<div class="commands">{{range .Commands}}{{template "command" .}}{{end}}</div>{{end}}
+        </li>
+        {{end}}
+      </ul>{{end}}
+    </section>
+    </div>
+    {{with .Detail}}<article class="detail">
+      {{if .Icon}}<span class="thumbnail">{{template "icon" .Icon}}</span>{{end}}
+      {{if ne .Title $.Title}}<h2>{{.Title}}</h2>{{end}}
+     <p class="subtitle">{{.Subtitle}}</p><p class="detail-body">{{.Body}}</p>
+      {{if .EditURL}}<a class="control" href="{{.EditURL}}">Edit</a>{{end}}
+    </article>{{end}}
+  </div>
+{{end}}

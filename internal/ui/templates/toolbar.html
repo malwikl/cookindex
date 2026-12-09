@@ -1,0 +1,46 @@
+{{define "toolbar-extra"}}{{end}}
+{{define "header-tabs"}}{{if .Tabs}}<nav class="tabs" aria-label="{{.Text "navigation"}}"><ul>{{range .Tabs}}<li>{{template "tab-link" .}}</li>{{end}}</ul></nav>{{end}}{{end}}
+{{define "toolbar-menu"}}<details class="popup toolbar-menu-overflowable {{.Class}}" data-toolbar-overflowable><summary aria-label="{{.Label}}" title="{{.Label}}">{{template "icon" .Icon}}</summary><ul>{{range .Links}}<li>{{template "link" .}}</li>{{end}}</ul></details>{{end}}
+{{define "toolbar"}}
+<div class="toolbar" data-ui-toolbar>
+  <div class="toolbar-leading">
+    {{if or .Destinations .DestinationGroups .DestinationSelection}}
+    <details class="popup destinations">
+      <summary aria-label="{{.Text "destinations"}}">{{template "icon" "menu"}}</summary>
+      <nav class="ui-navigation" data-ui-popover-panel aria-label="{{.Text "destinations"}}">
+        {{with .DestinationSelection}}<div class="destination-selection"><form action="{{.URL}}" method="get" data-auto-submit>{{template "fields" .Fields}}<label for="{{.ID}}">{{.Label}}</label><select id="{{.ID}}" name="{{.Name}}">{{$value := .Value}}{{range .Options}}<option value="{{.Value}}" {{if eq .Value $value}}selected{{end}} {{if .Disabled}}disabled{{end}}>{{.Label}}</option>{{end}}</select><button type="submit">{{.Submit}}</button></form></div>{{end}}
+        {{if .DestinationGroups}}{{template "navigation-groups" .DestinationGroups}}{{else}}<ul class="ui-navigation-list">{{range .Destinations}}<li>{{template "link" .}}</li>{{end}}</ul>{{end}}
+      </nav>
+    </details>
+    {{end}}
+    {{range .LeadingMenus}}{{template "toolbar-menu" .}}{{end}}
+    {{if .Back}}<a class="control" href="{{.Back}}" aria-label="{{.Text "back"}}" data-ui-back data-full-navigation>{{template "icon" "back"}}</a>{{end}}
+  </div>
+  <div class="toolbar-title" aria-hidden="true"><span>{{.Title}}</span>{{if .TitleSubtitle}}<small>{{.TitleSubtitle}}</small>{{end}}</div>
+  <div class="toolbar-actions">
+    {{range .ToolbarLinks}}{{template "link" .}}{{end}}
+    {{range .ToolbarMenus}}{{template "toolbar-menu" .}}{{end}}
+    {{template "toolbar-extra" .}}
+    {{range .Actions}}{{template "link" .}}{{end}}
+    <details class="popup ui-toolbar-overflow" data-toolbar-overflow hidden>
+      <summary aria-label="{{.Text "more"}}">{{template "icon" "more"}}</summary>
+      <ul data-toolbar-overflow-items></ul>
+    </details>
+  </div>
+  {{with .Search}}
+  <details class="search" data-targets="{{.Targets}}" data-count-selector="{{.CountSelector}}" {{if .Query}}open{{end}}>
+    <summary aria-label="{{$.Text "search"}}">{{template "icon" "search"}}</summary>
+    <form method="get" action="{{.URL}}" role="search">
+      {{template "fields" .Fields}}
+      <label class="sr-only" for="query">{{.Label}}</label>
+      <div class="search-field">
+        {{template "icon" "search"}}
+        <input type="search" name="q" id="query" value="{{.Query}}" placeholder="{{.Label}}" enterkeyhint="search">
+        <a class="search-clear" href="{{.ClearURL}}" aria-label="{{$.Text "clear"}}" data-clear-search data-full-navigation {{if not .Query}}hidden{{end}}>{{template "icon" "clear"}}</a>
+      </div>
+      <span role="status" class="sr-only" data-search-status></span>
+    </form>
+  </details>
+  {{end}}
+</div>
+{{end}}

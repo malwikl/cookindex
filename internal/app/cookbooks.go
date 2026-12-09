@@ -14,22 +14,28 @@ import (
 //go:embed web/cookbooks.html
 var cookbookTemplate string
 
+//go:embed web/cookbooks.js
+var cookbookInteractionsJS string
+
 type cookbookSection struct {
 	ID   int64
 	Name string
 }
 
 type cookbook struct {
-	ID       int64
-	Name     string
-	Sections []cookbookSection
+	ID          int64
+	Name        string
+	RecipeCount int
+	Sections    []cookbookSection
 }
 
 type cookbookPage struct {
-	Books   []cookbook
-	Current *cookbook
-	Members map[string]int64
-	Recipes []entry
+	Name, Error string
+	Books       []cookbook
+	New         bool
+	Current     *cookbook
+	Members     map[string]int64
+	Recipes     []entry
 }
 
 func (a app) readCookbook(ctx context.Context, id string) (cookbook, map[string]int64, error) {
@@ -70,23 +76,25 @@ func (a app) cookbooks(w http.ResponseWriter, r *http.Request) {
 	if applyPreferences(w, r) {
 		return
 	}
-	p := page{Cookbooks: &cookbookPage{}}
+	p := page{Cookbooks: &cookbookPage{New: r.URL.Query().Get("new") == "1"}}
 	settings(w, r, &p)
 	if err := a.loadCookbooks(r.Context(), &p, r.URL.Query().Get("book")); err != nil {
 		cookbookError(w, r, p.Lang, err)
 		return
 	}
-	render(w, p)
+	renderSharedPage(w, p, "Cookbooks", "cookbooks-content")
 }
 
 func (a app) loadCookbooks(ctx context.Context, p *page, id string) error {
-	rows, err := a.db.QueryContext(ctx, "SELECT id, name FROM cookbooks ORDER BY name COLLATE NOCASE, id")
+	rows, err := a.db.QueryContext(ctx, `SELECT c.id, c.name, COUNT(cr.recipe)
+		FROM cookbooks c LEFT JOIN cookbook_recipes cr ON cr.cookbook = c.id
+		GROUP BY c.id, c.name ORDER BY c.position, c.name COLLATE NOCASE, c.id`)
 	if err != nil {
 		return err
 	}
 	for rows.Next() {
 		var book cookbook
-		if err := rows.Scan(&book.ID, &book.Name); err != nil {
+		if err := rows.Scan(&book.ID, &book.Name, &book.RecipeCount); err != nil {
 			rows.Close()
 			return err
 		}
@@ -137,7 +145,24 @@ func (a app) changeCookbooks(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := a.updateCookbooks(r)
 	if err != nil {
+		if r.PostForm.Get("action") == "create" {
+			status, message := http.StatusInternalServerError, "Could not save cookbook. Try again."
+			if errors.Is(err, errCookbookForm) {
+				status, message = http.StatusBadRequest, "Enter a cookbook name of 1–100 characters."
+			} else {
+				log.Print(err)
+			}
+			p.Cookbooks = &cookbookPage{New: true, Name: r.PostForm.Get("name"), Error: translate(p.Lang, message)}
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.WriteHeader(status)
+			renderSharedPage(w, p, "Cookbooks", "cookbooks-content")
+			return
+		}
 		cookbookError(w, r, p.Lang, err)
+		return
+	}
+	if r.PostForm.Get("action") == "reorder" && r.Header.Get("Accept") == "application/json" {
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	target := "/cookbooks"
@@ -164,8 +189,34 @@ func (a app) updateCookbooks(r *http.Request) (int64, error) {
 	defer tx.Rollback()
 
 	var id int64
+	if action == "reorder" {
+		ids := strings.Split(r.PostForm.Get("order"), ",")
+		var count int
+		if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM cookbooks").Scan(&count); err != nil {
+			return 0, err
+		}
+		if len(ids) != count || count == 0 {
+			return 0, errCookbookForm
+		}
+		seen := make(map[int64]bool, count)
+		for position, value := range ids {
+			bookID, err := strconv.ParseInt(value, 10, 64)
+			if err != nil || bookID <= 0 || seen[bookID] {
+				return 0, errCookbookForm
+			}
+			seen[bookID] = true
+			result, err := tx.ExecContext(ctx, "UPDATE cookbooks SET position = ? WHERE id = ?", position+1, bookID)
+			if err != nil {
+				return 0, err
+			}
+			if affected, err := result.RowsAffected(); err != nil || affected != 1 {
+				return 0, errCookbookForm
+			}
+		}
+		return 0, tx.Commit()
+	}
 	if action == "create" {
-		result, err := tx.ExecContext(ctx, "INSERT INTO cookbooks (name) VALUES (?)", name)
+		result, err := tx.ExecContext(ctx, "INSERT INTO cookbooks (name, position) SELECT ?, COALESCE(MAX(position), 0) + 1 FROM cookbooks", name)
 		if err != nil {
 			return 0, err
 		}

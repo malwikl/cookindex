@@ -84,9 +84,9 @@ func TestCollectionImportModes(t *testing.T) {
 			w := httptest.NewRecorder()
 			a.browse(w, httptest.NewRequest(http.MethodGet, "/?collection=3&category=Soup", nil))
 			body := w.Body.String()
-			if w.Code != http.StatusOK || strings.Count(body, `data-collection-select`) != 1 ||
+			if w.Code != http.StatusOK || !strings.Contains(body, `class="popup destinations"`) ||
 				!strings.Contains(body, wantTitle) || strings.Contains(body, "New C") {
-				t.Fatalf("collection dropdown or category filter not rendered: %d", w.Code)
+				t.Fatalf("collection navigation or category filter not rendered: %d", w.Code)
 			}
 		})
 	}

@@ -104,7 +104,7 @@ func (p page) CollectionViewURL(view string) string {
 		query.Set("q", p.Query)
 	}
 	switch view {
-	case "recent", "want":
+	case "recent", "want", "favorites":
 		query.Set("filter", view)
 	}
 	return urlWithQuery("/", query)

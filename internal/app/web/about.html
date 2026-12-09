@@ -1,8 +1,6 @@
 {{define "about"}}
 {{$lang := .Lang}}
-<main class="about">
-  <p><a href="/">{{t $lang "Back to collection"}}</a></p>
-  <h1>{{t $lang "Help & About"}}</h1>
+<div class="about">
   <p>{{t $lang "CookIndex is a self-hosted recipe collection. Import a Mela archive, paste a recipe link, or create a recipe yourself. Find recipes in your collection, adjust portions, and follow the instructions with a timer in cooking mode."}}</p>
 
   <h2>{{t $lang "Keyboard shortcuts"}}</h2>
@@ -37,5 +35,5 @@
     <dd>{{with .About.Time}}<time datetime="{{.}}">{{.}}</time>{{else}}{{t $lang "Not available"}}{{end}}</dd>
   </dl>
   <p><a href="https://github.com/malwikl/cookindex/blob/main/README.md">{{t $lang "Project documentation"}}</a></p>
-</main>
+</div>
 {{end}}

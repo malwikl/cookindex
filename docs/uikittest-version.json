@@ -1,0 +1,106 @@
+{
+  "compatibility_adapters": [
+    "internal/ui/ui.go",
+    "internal/ui/templates/page.html"
+  ],
+  "files": {
+    "assets/app.css": {
+      "sha256": "7c460164bd23dd2017b022cba639c9b97060a2c6f121d7c6335dba3ee115ea70"
+    },
+    "assets/app.js": {
+      "sha256": "cb8984f82064e3b9569ed869b59fd25987ca956a1b931af409a43895d6c08ed9"
+    },
+    "assets/dialog.css": {
+      "sha256": "01c9377e0cbed5e16e06c96c47648cde2ce82f9c2c6fa831efe9046ffa05419f"
+    },
+    "assets/dialog.js": {
+      "sha256": "1df06527d5a7c28670d44bb14ab3fe589dac313fbf101a189aedd5bc345c4309"
+    },
+    "assets/fields.css": {
+      "sha256": "2b91bae2bbf0723d3d8d3dd566d3bbc4b4201eeb16edfac45163dcfc42bb9395"
+    },
+    "assets/icons.svg": {
+      "application_icons": [
+        "filter",
+        "download",
+        "upload",
+        "play",
+        "close"
+      ],
+      "sha256": "e505fbb4b0186f6418c11bb880df05fb2ea84a51f4703ae909a3d53e57fa7388"
+    },
+    "assets/list.css": {
+      "sha256": "0d75a41fde1772a3c318861227d5f6015a6d314efab9e701900ab12fc8df2723"
+    },
+    "assets/list.js": {
+      "sha256": "433d399134f83716969ca41b23f3df7db4c817f4b5ae3a4e9a5310c84108f563"
+    },
+    "assets/navigation.css": {
+      "sha256": "f60f26160a4c55ff6900b7a3f04a693eb9c45383e78b6e3ed1414d9cafa5e6de"
+    },
+    "assets/navigation.js": {
+      "sha256": "55859f6f5f855227483fdab1ddbaab2df744804306778f880525e423db1bb341"
+    },
+    "assets/overlay.css": {
+      "sha256": "3f43dcff3eeb8da02101d9a0eb17cb984712811ee63e278584e519e99a207598"
+    },
+    "assets/overlay.js": {
+      "sha256": "d5e844728cdecba87c5d16e3cee9d67712629ef785adf8e19ae4cb7d50a98e7a"
+    },
+    "assets/refresh.css": {
+      "sha256": "7a566d2d20b8ae16325a4c3c05e2b58054bdd4b0c470c106eb98967b82407aa0"
+    },
+    "assets/refresh.js": {
+      "sha256": "3956c1833bec9f99514f5aa252e866c4f96865fa4c8bb89bd98c5d899ed09dfd"
+    },
+    "assets/swipeout.css": {
+      "sha256": "1a786d05d649b1c131519f9a50cf41ed5e88d288fa67e012f654d15ee6b8bb7c"
+    },
+    "assets/swipeout.js": {
+      "sha256": "f78483b7b1d5f2c0aa9522b9d7d7ea7f9b2deea0300924478d176ad42ba69b79"
+    },
+    "assets/toolbar.css": {
+      "sha256": "facc566fe6abb982b39ad830c5d5fd13b548127f8233c9acd37f2f5a3e9d8024"
+    },
+    "assets/toolbar.js": {
+      "sha256": "036808becea250c8e31617d4e4a2ad6ac4c692cdba04dacf7c6272b0636afa66"
+    },
+    "templates/dialog.html": {
+      "sha256": "adefecef5390dfddc436609816e199ddf80c22bbcea1708988ede94d86d963d0"
+    },
+    "templates/navigation.html": {
+      "sha256": "464d59a5d65cf22d54b97e72a0633548f0a4d2a115911b8be475627a65da2db7"
+    },
+    "templates/refresh.html": {
+      "sha256": "22ece4db94c9ab91ef9d4a45d5cf605179c092797ffc6c8785ed7668f807178f"
+    },
+    "templates/toolbar.html": {
+      "sha256": "19c1116c69c53068514e13b395489b78bcdfb088134af6418151cf0804e68259"
+    },
+    "view_actions.go": {
+      "sha256": "9121828cdb8ebccf5ba50e332612d5b3ebba45915c835c930dee0323e66d0031"
+    }
+  },
+  "local_source_changes": [
+    " M ui/assets/app.css",
+    " M ui/assets/app.js",
+    " M ui/assets/dialog.js",
+    " M ui/assets/list.css",
+    " M ui/assets/navigation.css",
+    " M ui/assets/navigation.js",
+    " M ui/assets/toolbar.css",
+    " M ui/assets/toolbar.js",
+    " M ui/navigation_test.go",
+    " M ui/navigation_test.js",
+    " M ui/templates/page.html",
+    " M ui/ui.go",
+    " M ui/ui_test.go",
+    "?? ui/header_test.go",
+    "?? ui/master_detail_test.go",
+    "?? ui/templates/toolbar.html",
+    "?? ui/view_actions.go",
+    "?? ui/view_actions_test.go"
+  ],
+  "revision": "b7decb4f759cf4b22763f8cb3a45d65de3f2dd3d",
+  "source": "uikittest/ui"
+}

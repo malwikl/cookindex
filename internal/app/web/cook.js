@@ -19,8 +19,7 @@
 
       let action;
       if (!cook && (key === "k" || key === "c")) {
-        action = document.querySelector(".recipe-sticky-bar[aria-hidden='false'] .recipe-actions .primary") ||
-          document.querySelector(".recipe-header .recipe-actions .primary");
+        action = document.querySelector('.toolbar a[aria-keyshortcuts="K C"]');
       } else if (cook && (key === "f" || key === "v")) {
         action = cook.querySelector("#fullscreen:not([hidden])");
       } else if (cook && key === "x") {
@@ -34,14 +33,15 @@
     if (!cook) return;
     const fullscreen = document.querySelector("#fullscreen");
 
-    if (cook.requestFullscreen && document.fullscreenEnabled) {
+    const fullscreenTarget = document.documentElement;
+    if (fullscreenTarget.requestFullscreen && document.fullscreenEnabled) {
       fullscreen.hidden = false;
       fullscreen.addEventListener("click", async () => {
         try {
           if (document.fullscreenElement) {
             await document.exitFullscreen();
           } else {
-            await cook.requestFullscreen();
+            await fullscreenTarget.requestFullscreen();
           }
         } catch {
           fullscreen.setAttribute("aria-label", fullscreen.dataset.unavailable);
@@ -49,7 +49,7 @@
         }
       });
       document.addEventListener("fullscreenchange", () => {
-        const active = document.fullscreenElement === cook;
+        const active = document.fullscreenElement === fullscreenTarget;
         const label = active ? fullscreen.dataset.exit : fullscreen.dataset.enter;
         fullscreen.toggleAttribute("data-active", active);
         fullscreen.setAttribute("aria-label", label);

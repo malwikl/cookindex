@@ -30,29 +30,15 @@
 {{end}}
 {{define "categories"}}
     <nav class="hierarchy" aria-label="{{t .Lang "Categories"}}">
-      <form class="collection-select" action="/" method="get" data-collection-select>
-        {{range $name, $values := .CollectionParams}}{{range $values}}<input type="hidden" name="{{$name}}" value="{{.}}">{{end}}{{end}}
-        <select class="form-select" name="collection" aria-label="{{t .Lang "Collection"}}">
-          <option value="">{{t .Lang "All collections"}}</option>
-          {{range .Collections}}<option value="{{.ID}}" {{if eq $.CollectionID .ID}}selected{{end}}>{{.Label $.Lang}}</option>{{end}}
-        </select>
-        <button class="button">{{t .Lang "Apply"}}</button>
-      </form>
       <ul class="collection-nav">
-        <li><a href="{{.CollectionViewURL "all"}}" {{if and (not .Category) (not .Filter)}}aria-current="page"{{end}}>{{t .Lang "All"}}</a></li>
-        <li><a href="{{.CollectionViewURL "recent"}}" {{if eq .Filter "recent"}}aria-current="page"{{end}}>{{t .Lang "Recent"}}</a></li>
-        <li><a href="{{.CollectionViewURL "want"}}" {{if eq .Filter "want"}}aria-current="page"{{end}}>{{t .Lang "Want to cook"}}</a></li>
-        <li><a href="/offline">{{t .Lang "Offline"}}</a></li>
-      </ul>
-      <ul class="category-nav" aria-label="{{t .Lang "Recipe origin"}}">
-        <li><a href="{{.OriginURL ""}}" {{if not .Origin}}aria-current="true"{{end}}>{{t .Lang "All origins"}}</a></li>
-        <li><a href="{{.OriginURL "own"}}" {{if eq .Origin "own"}}aria-current="true"{{end}}>{{t .Lang "Created manually"}}</a></li>
-        <li><a href="{{.OriginURL "link"}}" {{if eq .Origin "link"}}aria-current="true"{{end}}>{{t .Lang "Imported from link"}}</a></li>
-        <li><a href="{{.OriginURL "mela"}}" {{if eq .Origin "mela"}}aria-current="true"{{end}}>{{t .Lang "Imported from archive"}}</a></li>
+        <li>{{template "link" (viewLink .Lang "All" (.CollectionViewURL "all") (and (not .Category) (not .Filter)))}}</li>
+        <li>{{template "link" (viewLink .Lang "Recent" (.CollectionViewURL "recent") (eq .Filter "recent"))}}</li>
+        <li>{{template "link" (viewLink .Lang "Want to cook" (.CollectionViewURL "want") (eq .Filter "want"))}}</li>
+        <li>{{template "link" (viewLink .Lang "Offline" "/offline" false)}}</li>
       </ul>
       <ul class="category-nav">
-        {{range .Categories}}<li><a href="{{$.CategoryURL .}}" {{if eq $.Category .}}aria-current="page"{{end}}>{{.}}</a></li>{{end}}
-        <li><a href="{{.FilterURL "uncategorized"}}" {{if eq .Filter "uncategorized"}}aria-current="page"{{end}}>{{t .Lang "Uncategorized"}}</a></li>
+        {{range .Categories}}<li>{{template "link" (categoryLink . ($.CategoryURL .) (eq $.Category .))}}</li>{{end}}
+        <li>{{template "link" (viewLink .Lang "Uncategorized" (.FilterURL "uncategorized") (eq .Filter "uncategorized"))}}</li>
       </ul>
     </nav>
 {{end}}
@@ -61,19 +47,19 @@
 <span class="cook-scroll-indicator more-below" aria-hidden="true" hidden>{{template "action-icon" "expand"}}</span>
 {{end}}
 {{define "timer"}}
-<details class="timer" hidden>
+<details class="timer" data-ui-popover hidden>
   <summary class="toolbar-icon-button" title="{{t .Lang "Timer"}}">
     <svg class="toolbar-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="7"/><path d="M10 3h4m-2 4V3m0 8v3l2 2m5-9 1 1"/></svg>
     <span class="visually-hidden">{{t .Lang "Timer"}}</span>
     <output class="timer-count" aria-live="off" hidden></output>
   </summary>
-  <div class="timer-panel">
+  <div class="timer-panel" data-ui-popover-panel>
     <p class="timer-alarm" role="status" hidden>{{t .Lang "Timer finished"}}</p>
     <form class="timer-form">
-      <div class="timer-fields">
-        <label>{{t .Lang "Hours"}}<input name="hours" type="number" min="0" max="720" value="0" required></label>
-        <label>{{t .Lang "Minutes"}}<input name="minutes" type="number" min="0" max="59" value="5" required></label>
-        <label>{{t .Lang "Seconds"}}<input name="seconds" type="number" min="0" max="59" value="0" required></label>
+      <div class="timer-fields ui-field-grid">
+        <label class="ui-field-stack">{{t .Lang "Hours"}}<input name="hours" type="number" min="0" max="720" value="0" required></label>
+        <label class="ui-field-stack">{{t .Lang "Minutes"}}<input name="minutes" type="number" min="0" max="59" value="5" required></label>
+        <label class="ui-field-stack">{{t .Lang "Seconds"}}<input name="seconds" type="number" min="0" max="59" value="0" required></label>
       </div>
       <div class="actions">
         <button class="primary" aria-label="{{t .Lang "Start"}}" title="{{t .Lang "Start"}}">{{template "action-icon" "play"}}</button>
@@ -97,23 +83,21 @@
   <div class="recipe-actions" role="group" aria-label="{{t .Lang "Recipe actions"}}">
     <form class="cook-form" action="/cook/{{.Selected.Key}}" method="get">
       {{range $name, $values := .CookParams}}{{range $values}}<input type="hidden" name="{{$name}}" value="{{.}}">{{end}}{{end}}
-      <button type="submit" class="button primary" aria-keyshortcuts="K C" aria-label="{{t .Lang "Start cooking"}}" title="{{t .Lang "Start cooking"}}"><svg class="recipe-action-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 5 11 7-11 7z"/></svg></button>
+      {{template "button" (cookButton .Lang)}}
     </form>
     {{if not .Offline}}{{if .Selected.Ingredients}}{{template "adapt" .}}{{end}}
-    <a class="button" href="/recipes/{{.Selected.Key}}/edit" aria-label="{{t .Lang "Edit recipe"}}" title="{{t .Lang "Edit recipe"}}"><svg class="recipe-action-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16-1 5 5-1L20 8l-4-4zM14 6l4 4"/></svg></a>
-    <a class="button" href="/recipes/{{.Selected.Key}}/export" download aria-label="{{t .Lang "Export recipe"}}" title="{{t .Lang "Export recipe"}}"><svg class="recipe-action-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg></a>{{end}}
+    {{template "link" (recipeLink .Lang .Selected.Key "edit")}}
+    {{end}}
   </div>
 {{end}}
 {{define "adapt"}}
-<details class="adapt">
+<details class="popup adapt" data-ui-popover data-toolbar-overflowable>
   <summary aria-label="{{t .Lang "Adapt recipe"}}" title="{{t .Lang "Adapt recipe"}}"><svg class="recipe-action-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--surface)"/><circle cx="15" cy="17" r="2" fill="var(--surface)"/></svg></summary>
-  <form class="adapt-form" action="/recipes/{{.Selected.Key}}" method="get">
+  <form class="adapt-form" data-ui-popover-panel data-full-navigation action="/recipes/{{.Selected.Key}}" method="get">
     {{template "browse-fields" .}}
     {{if .Query}}<input type="hidden" name="q" value="{{.Query}}">{{end}}
     {{if .UnitChoice}}<input type="hidden" name="current_units" value="{{.UnitChoice}}">{{end}}
-    <label>{{t .Lang "Batch size"}}
-      <select name="scale">{{range .BatchSizes}}<option value="{{.Value}}" {{if .Active}}selected{{end}}>{{.Label}}</option>{{end}}</select>
-    </label>
+    {{template "field" (batchSizeField .Lang .ControlID .BatchSizes)}}
     <div class="unit-choices" role="group" aria-label="{{t .Lang "Units"}}">
       <button type="submit" name="units" value="metric" aria-pressed="{{eq .Adapt.Units "metric"}}" aria-label="{{t .Lang "Metric"}}" title="{{t .Lang "Metric"}}">{{template "action-icon" "metric"}}</button>
       <button type="submit" name="units" value="us" aria-pressed="{{eq .Adapt.Units "us"}}" aria-label="{{t .Lang "US customary"}}" title="{{t .Lang "US customary"}}">{{template "action-icon" "imperial"}}</button>
@@ -123,15 +107,7 @@
 </details>
 {{end}}
 {{define "recipe-card"}}
-<li><a href="{{.URL}}" {{if .Active}}aria-current="page"{{end}}>
-  {{if .Recipe.Photos}}<img src="/photos/{{.Recipe.Key}}/1" {{if .Lead}}fetchpriority="high"{{else}}loading="lazy"{{end}} alt="" width="72" height="72">{{end}}
-  <span>
-    <strong {{with .Recipe.Language}}lang="{{.}}"{{end}}>{{.Recipe.Title}}</strong>
-    {{if or .Source .Recipe.TotalTime}}<small class="card-meta">{{with .Source}}<span>{{.}}</span>{{end}}{{with .Recipe.TotalTime}}<span>{{.}}</span>{{end}}</small>{{end}}
-    {{with .Description}}<small class="card-description">{{.}}</small>{{end}}
-    {{with .Recipe.Categories}}<small class="card-categories">{{range .}}{{if .}}<span>{{.}}</span>{{end}}{{end}}</small>{{end}}
-  </span>
-</a></li>
+{{template "card" (frameworkCard .)}}
 {{end}}
 {{define "ingredient-text"}}{{.Prefix}}{{with .Amount}}<strong class="quantity">{{.}}</strong>{{end}}{{.Name}}{{end}}
 {{define "timed-text"}}{{range durationParts .Text}}{{if .Seconds}}<span class="duration-text">{{.Text}}</span><button type="button" class="duration-action" data-timer-seconds="{{.Seconds}}" aria-label="{{printf (t $.Lang "Set timer for %s") .Text}}" title="{{printf (t $.Lang "Set timer for %s") .Text}}" hidden>{{template "action-icon" "clock"}}<span class="duration-value">{{.Text}}</span></button>{{else}}{{.Text}}{{end}}{{end}}{{end}}
@@ -162,14 +138,13 @@
 <details class="options-menu" {{if .Error}}open{{end}}>
   <summary aria-controls="options-panel" aria-label="{{t .Lang "Settings"}}" title="{{t .Lang "Settings"}}">{{template "action-icon" "gear"}}</summary>
   <div class="settings-panel options-panel" id="options-panel">
-    {{if .AuthEnabled}}<a class="option-row" href="/auth">{{template "action-icon" "group"}}<span>{{t .Lang "Account and access"}}</span></a>{{end}}
-    <a class="option-row" href="/import/link">{{template "action-icon" "link"}}<span>{{t .Lang "Import from link"}}</span></a>
+    {{if .AuthEnabled}}{{template "link" (settingsLink .Lang "Account and access" "/settings/account" "settings")}}{{end}}
+    {{template "link" (settingsLink .Lang "Import from link" "/import/link" "add")}}
     <details class="import" {{if .Error}}open{{end}}>
       <summary class="option-row">{{template "action-icon" "upload"}}<span>{{t .Lang "Import archive"}}</span></summary>
       <form data-import-form action="/import" method="post" enctype="multipart/form-data" data-uploading="{{t .Lang "Uploading archive…"}}" data-importing="{{t .Lang "Checking archive…"}}" data-failed="{{t .Lang "Import could not be completed. Try again."}}">
-        <label for="archive">{{t .Lang "Mela archive"}}</label>
-        <input required name="archive" id="archive" type="file" accept=".melarecipes">
-        <button class="option-row primary">{{template "action-icon" "upload"}}<span>{{t .Lang "Review archive import"}}</span></button>
+        {{template "field" (archiveField .Lang "archive")}}
+        {{template "button" (archiveButton .Lang true)}}
         <div class="import-progress" data-import-progress hidden>
           <label for="menu-import-progress">{{t .Lang "Import progress"}}</label>
           <progress id="menu-import-progress" max="100" value="0"></progress>
@@ -177,41 +152,28 @@
         </div>
       </form>
     </details>
-    <a class="option-row" href="/export" download>{{template "action-icon" "download"}}<span>{{t .Lang "Export all recipes"}}</span></a>
-    <a class="option-row" href="/cookbooks">{{template "action-icon" "library"}}<span>{{t .Lang "Cookbooks"}}</span></a>
-    <label class="option-row">
-      {{template "action-icon" "group"}}<span>{{t .Lang "Group by category"}}</span>
-      <input type="checkbox" role="switch" data-grouping-url="{{.GroupingURL}}" {{if .Grouped}}checked{{end}}>
-    </label>
-    <button type="button" class="option-row theme-toggle" role="switch" aria-checked="false" hidden>
-      {{template "action-icon" "moon"}}<span>{{t .Lang "Dark mode"}}</span><span class="option-switch" aria-hidden="true"></span>
-    </button>
-    <label class="option-row language-option">
-      {{template "action-icon" "language"}}<span>{{t .Lang "Language"}}</span>
-      <select data-language-select>
-        <option value="auto" {{if eq .LanguageChoice "auto"}}selected{{end}}>AUTO</option>
-        <option value="de" {{if eq .LanguageChoice "de"}}selected{{end}}>DE</option>
-        <option value="en" {{if eq .LanguageChoice "en"}}selected{{end}}>EN</option>
-      </select>
-    </label>
-    <label class="option-row language-option" data-font-setting hidden>
-      {{template "action-icon" "heading"}}<span>{{t .Lang "Text size"}}</span>
-      <select data-font-scale aria-keyshortcuts="+ - 0">
-        <option value="80">80%</option>
-        <option value="90">90%</option>
-        <option value="100" selected>100%</option>
-        <option value="110">110%</option>
-        <option value="120">120%</option>
-        <option value="130">130%</option>
-        <option value="140">140%</option>
-        <option value="150">150%</option>
-        <option value="160">160%</option>
-      </select>
-    </label>
+    {{template "link" (settingsDownload .Lang "Export all recipes" "/export")}}
+    {{template "link" (settingsLink .Lang "Cookbooks" "/cookbooks" "food")}}
+    <div class="option-row grouping-option" data-grouping-url="{{.GroupingURL}}">
+      {{template "action-icon" "group"}}
+      {{template "field" (groupingField .Lang .Grouped)}}
+    </div>
+    <div class="option-row theme-toggle" hidden>
+      {{template "action-icon" "moon"}}
+      {{template "field" (themeField .Lang)}}
+    </div>
+    <div class="option-row language-option">
+      {{template "action-icon" "language"}}
+      {{template "field" (languageField .Lang .LanguageChoice)}}
+    </div>
+    <div class="option-row language-option" data-font-setting hidden>
+      {{template "action-icon" "heading"}}
+      {{template "field" (fontSizeField .Lang)}}
+    </div>
     <button type="button" class="option-row" hidden data-install>{{template "action-icon" "download"}}<span>{{t .Lang "Install app"}}</span></button>
-    <a class="option-row" href="https://github.com/malwikl/cookindex/blob/main/THIRD_PARTY_NOTICES.md"><span>{{t .Lang "Licenses"}}</span></a>
-    <a class="option-row" href="/about">{{template "action-icon" "help"}}<span>{{t .Lang "Help & About"}}</span></a>
-    <a class="option-row" href="{{.ReleaseURL}}"><span>{{t .Lang "Release version"}}: {{.Version}}</span></a>
+    {{template "link" (settingsLink .Lang "Licenses" "https://github.com/malwikl/cookindex/blob/main/THIRD_PARTY_NOTICES.md" "")}}
+    {{template "link" (settingsLink .Lang "Help & About" "/about" "settings")}}
+    {{template "link" (settingsPlainLink (printf "%s: %s" (t .Lang "Release version") .Version) .ReleaseURL)}}
   </div>
 </details>
 {{end}}
@@ -310,31 +272,13 @@
   </main>
   {{end}}
 {{else}}
-  <header class="top{{if not .Offline}} collection-header{{end}}">
-    {{if .Offline}}
-    <div class="header-start"><a class="brand" href="/">{{t $lang "CookIndex"}}</a></div>
-    {{else}}
-    {{template "settings" .}}
-      <form action="/" method="get" class="filters">
-        {{template "browse-fields" .}}
-        <label class="visually-hidden" for="query">{{t $lang "Search recipes"}}</label>
-        <div class="search">
-          <input class="form-control" type="search" id="query" name="q" placeholder="{{t $lang "Title, ingredient, category…"}}" value="{{.Query}}">
-        </div>
-      </form>
-    {{end}}
-    <div class="actions">
-      {{if not .Offline}}<a class="button toolbar-icon-button" href="/recipes/new" aria-label="{{t $lang "Create new recipe"}}" title="{{t $lang "Create new recipe"}}">{{template "action-icon" "plus"}}</a>{{end}}
-      {{template "timer" .}}
-      {{if not .Offline}}{{template "options" .}}{{end}}
-    </div>
-  </header>
+  <span class="list-count" hidden>{{len .Entries}}</span>
   {{if .Error}}<p class="notice error" role="alert">{{.Error}}</p>{{end}}
   {{if .Imported}}<p class="notice" role="status">{{printf (t $lang "Imported %s recipes.") .Imported}}</p>{{end}}
-  <main class="library {{if .Selected}}selected{{end}}">
-    {{if not .Offline}}<section class="collection" data-list-url="{{.ListURL}}" tabindex="0" aria-label="{{t $lang "Recipe collection"}}">
+  <main class="library ui-master-detail {{if .Selected}}selected{{end}}" {{if .Selected}}data-detail-open{{end}}>
+    {{if not .Offline}}<section class="collection ui-master" data-ui-scroll-key="recipe-collection" data-list-url="{{.ListURL}}" tabindex="0" aria-label="{{t $lang "Recipe collection"}}">
       {{with .Cookbook}}
-      <div class="notice"><strong>{{.Name}}</strong> · <a href="/cookbooks?book={{.ID}}">{{t $lang "Manage cookbook"}}</a> · <a href="/">{{t $lang "Back to collection"}}</a></div>
+      <div class="notice"><strong>{{.Name}}</strong> · <a href="/cookbooks?book={{.ID}}">{{t $lang "Manage cookbook"}}</a> · <a href="/cookbooks">{{t $lang "Cookbooks"}}</a></div>
       {{end}}
       <div class="collection-results">
       {{if .Entries}}
@@ -359,9 +303,8 @@
           <div class="empty-actions">
             <a class="button primary" href="/recipes/new">{{t $lang "Create new recipe"}}</a>
             <form class="empty-import" data-import-form action="/import" method="post" enctype="multipart/form-data" data-uploading="{{t $lang "Uploading archive…"}}" data-importing="{{t $lang "Checking archive…"}}" data-failed="{{t $lang "Import could not be completed. Try again."}}">
-              <label for="empty-archive">{{t $lang "Mela archive"}}</label>
-              <input required name="archive" id="empty-archive" type="file" accept=".melarecipes">
-              <button class="button">{{t $lang "Upload Mela archive"}}</button>
+              {{template "field" (archiveField $lang "empty-archive")}}
+              {{template "button" (archiveButton $lang false)}}
               <div class="import-progress" data-import-progress hidden>
                 <label for="empty-progress">{{t $lang "Import progress"}}</label>
                 <progress id="empty-progress" max="100" value="0"></progress>
@@ -375,15 +318,7 @@
       </div>
     </section>{{end}}
     {{with .Selected}}
-    <div class="detail {{if .Ingredients}}with-ingredients{{end}}" tabindex="0" role="region" aria-labelledby="recipe-title">
-      <div class="recipe-sticky">
-        <div class="recipe-sticky-bar" aria-hidden="true" inert>
-          {{if .Photos}}<img src="/photos/{{.Key}}/1" alt="" width="36" height="36">{{end}}
-          <span class="recipe-sticky-title" aria-hidden="true" {{with .Language}}lang="{{.}}"{{end}}>{{.Title}}</span>
-          {{template "recipe-actions" $}}
-          <a class="button close-recipe" href="{{if $.Offline}}/offline{{else}}{{$.ListURL}}{{end}}" aria-label="{{t $lang "Close recipe"}}" title="{{t $lang "Close recipe"}}"><span aria-hidden="true">×</span></a>
-        </div>
-      </div>
+    <div class="detail ui-detail {{if .Ingredients}}with-ingredients{{end}}" data-ui-scroll-key="recipe-{{.Key}}" tabindex="0" role="region" aria-labelledby="recipe-title">
       <div class="recipe-content">
       <article class="reading">
       <div class="reading-header">
@@ -396,7 +331,6 @@
         <div class="recipe-header-info">
           <div class="recipe-title">
             <h1 id="recipe-title" {{with .Language}}lang="{{.}}"{{end}}>{{.Title}}</h1>
-            <a class="button close-recipe" href="{{if $.Offline}}/offline{{else}}{{$.ListURL}}{{end}}" aria-label="{{t $lang "Close recipe"}}" title="{{t $lang "Close recipe"}}" aria-keyshortcuts="Escape"><span aria-hidden="true">×</span></a>
           </div>
         {{with .Text}}<p class="text recipe-description" {{with $.Selected.Language}}lang="{{.}}"{{end}}>{{.}}</p>{{end}}
         {{if or .Link .Yield .PrepTime .CookTime .TotalTime .Date}}
@@ -412,7 +346,6 @@
         {{if or .Categories .Favorite .WantToCook}}
         <ul class="tags">{{range .Categories}}<li>{{.}}</li>{{end}}{{if .Favorite}}<li>{{t $lang "Favorite"}}</li>{{end}}{{if .WantToCook}}<li>{{t $lang "Want to cook"}}</li>{{end}}</ul>
         {{end}}
-          {{template "recipe-actions" $}}
         </div>
       </header>
       </div>

@@ -130,7 +130,18 @@ func renderLinkImport(w http.ResponseWriter, r *http.Request, form linkImportPag
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
-	render(w, p)
+	title := "Import from link"
+	switch {
+	case form.ConfirmDelete:
+		title = "Delete recipe"
+	case form.Key != "":
+		title = "Edit recipe"
+	case form.Manual:
+		title = "New recipe"
+	case form.Token != "":
+		title = "Review recipe"
+	}
+	renderSharedPage(w, p, title, "import-content")
 }
 
 func (a app) linkImport(w http.ResponseWriter, r *http.Request) {
@@ -140,8 +151,17 @@ func (a app) linkImport(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a app) newRecipe(w http.ResponseWriter, r *http.Request) {
+	renderLinkImport(w, r, newRecipeDraft(), http.StatusOK)
+}
+
+func newRecipeDraft() linkImportPage {
 	draft := linkDraft{ID: rand.Text(), Manual: true}
-	renderLinkImport(w, r, linkImportPage{Token: draft.token(), Manual: true}, http.StatusOK)
+	return linkImportPage{Token: draft.token(), Manual: true}
+}
+
+func (p page) NewRecipePage() page {
+	form := newRecipeDraft()
+	return page{Lang: p.Lang, LinkImport: &form}
 }
 
 func (a app) linkExtract(w http.ResponseWriter, r *http.Request) {

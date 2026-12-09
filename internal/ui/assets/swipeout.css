@@ -1,0 +1,57 @@
+/* Framework7 iOS-inspired inset pills and rounded, finger-following content. */
+.ui-swipeout { position: relative; touch-action: pan-y; }
+.ui-swipeout-container { position: relative; overflow: hidden; border-radius: inherit; }
+.ui-swipeout-content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  padding-inline: 1rem;
+  background: var(--surface);
+  transition: transform .3s ease, border-radius .3s ease, background-color .3s ease;
+}
+@media (pointer: fine) { .ui-swipeout-content { user-select: none; -webkit-user-select: none; cursor: grab; } }
+.ui-swipeout-open { --swipeout-progress: 1; }
+.ui-swipeout-open .ui-swipeout-content { transform: translateX(var(--swipeout-open-offset, 0px)); }
+.ui-swipeout-open .ui-swipeout-content, .ui-swipeout-dragging .ui-swipeout-content { border-radius: 16px; background: var(--selected, #eee); }
+.ui-swipeout-dragging .ui-swipeout-content { transform: translateX(var(--swipeout-offset, 0px)); transition: none; cursor: grabbing; }
+.ui-swipeout-actions {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 10px;
+  box-sizing: border-box;
+  width: var(--swipeout-width, max-content);
+  max-width: 100%;
+  visibility: hidden;
+}
+.ui-swipeout-actions[data-swipeout-side=left] { inset: 0 auto 0 0; }
+.ui-swipeout-open .ui-swipeout-actions[data-swipeout-active], .ui-swipeout-dragging .ui-swipeout-actions[data-swipeout-active] { visibility: visible; }
+.ui-swipeout-actions :is(button, a) {
+  flex: 0 1 auto;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 48px;
+  background: #636366;
+  color: #fff;
+  padding: 10px 16px;
+  transform: scale(var(--swipeout-progress, 0));
+  transition: transform .3s ease;
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; text-decoration: none;
+}
+.ui-swipeout-actions .ui-swipeout-icon-action { width: 44px; height: 44px; padding: 10px; }
+.ui-swipeout-actions .icon { width: 22px; height: 22px; }
+.ui-swipeout-dragging .ui-swipeout-actions :is(button, a) { transition: none; }
+.ui-swipeout-actions .ui-swipeout-destructive { background: #d32f25; }
+.ui-swipeout-overswipe-ready .ui-swipeout-actions button:not([data-swipeout-overswipe]) { opacity: 0; }
+.ui-swipeout-overswipe-ready [data-swipeout-active] [data-swipeout-overswipe] { position: absolute; right: 10px; width: calc(var(--swipeout-distance) - 20px); }
+.ui-swipeout-overswipe-ready [data-swipeout-side=left] [data-swipeout-overswipe] { right: auto; left: 10px; }
+.ui-swipeout-forms > details:not([open]) > summary:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ui-swipeout-forms > details[open] { padding: .75rem 1rem; }
+.ui-swipeout-forms summary:focus-visible { display: block; padding: .75rem 1rem; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-swipeout-content, .ui-swipeout-actions button { transition: none; }
+}

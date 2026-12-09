@@ -1,0 +1,76 @@
+{{define "account-content"}}
+<div data-account>
+  <p role="status" aria-live="polite" data-account-message></p>
+  <section class="settings-group">
+    <h2>{{t .Data.Lang "Account and access"}}</h2>
+    <p data-account-identity></p>
+    <button type="button" data-account-passkey hidden>{{t .Data.Lang "Add passkey"}}</button>
+    <button type="button" data-account-logout>{{t .Data.Lang "Sign out"}}</button>
+  </section>
+  <section class="settings-group" data-account-admin hidden>
+    <h2>{{t .Data.Lang "Users"}}</h2>
+    <p data-account-policy hidden></p>
+    <ul class="settings-list" data-account-users></ul>
+    <button type="button" data-account-retry>{{t .Data.Lang "Refresh"}}</button>
+    <form data-account-invite>
+      <h2>{{t .Data.Lang "Create invitation"}}</h2>
+      <label for="invite-name">{{t .Data.Lang "Name"}}</label>
+      <input id="invite-name" name="name" required maxlength="200" autocomplete="off">
+      <label for="invite-days">{{t .Data.Lang "Expiry (days)"}}</label>
+      <input id="invite-days" name="days" type="number" min="1" max="30" value="7" required>
+      <button type="submit">{{t .Data.Lang "Create invitation"}}</button>
+      <label for="invite-result">{{t .Data.Lang "Invitation link"}}</label>
+      <input id="invite-result" readonly data-account-invite-result>
+    </form>
+    <div data-account-invitations hidden>
+      <h2>{{t .Data.Lang "Active invitations"}}</h2>
+      <ul data-account-invitation-list></ul>
+    </div>
+  </section>
+  <noscript><p><a href="/auth">{{t .Data.Lang "Account and access"}}</a></p></noscript>
+</div>
+{{end}}
+
+{{define "settings-content"}}
+{{$data := .Data}}
+{{template "settings" $data.Groups}}
+<section class="settings-group">
+  <h2>{{t $data.Lang "Preferences"}}</h2>
+  <ul class="settings-list">
+  {{range $data.Preferences}}
+  <li><form action="/settings" method="get" class="settings-preference" data-auto-submit>
+    {{if ne $data.ReturnURL "/"}}<input type="hidden" name="return" value="{{$data.ReturnURL}}">{{end}}
+    {{template "field" .}}
+    <noscript><button type="submit">{{t $data.Lang "Apply"}}</button></noscript>
+  </form></li>
+  {{end}}
+  <li class="settings-preference" data-font-setting hidden>
+    {{template "field" (fontSizeField $data.Lang)}}
+  </li>
+  <li class="settings-preference" data-compact-setting hidden>
+    {{template "field" (compactLayoutField $data.Lang)}}
+  </li>
+  </ul>
+</section>
+<section class="settings-group">
+  {{template "link" (settingsDownload $data.Lang "Export all recipes" "/export")}}
+</section>
+{{end}}
+
+{{define "archive-upload-content"}}
+{{$data := .Data}}
+<section class="settings-group">
+  <form data-import-form action="/import" method="post" enctype="multipart/form-data"
+    data-uploading="{{t $data.Lang "Uploading archive…"}}"
+    data-importing="{{t $data.Lang "Checking archive…"}}"
+    data-failed="{{t $data.Lang "Import could not be completed. Try again."}}">
+    {{template "field" (archiveField $data.Lang "archive-upload")}}
+    {{template "button" (archiveButton $data.Lang true)}}
+    <div class="import-progress" data-import-progress hidden>
+      <label for="settings-import-progress">{{t $data.Lang "Import progress"}}</label>
+      <progress id="settings-import-progress" max="100"></progress>
+      <span role="status" data-import-status></span>
+    </div>
+  </form>
+</section>
+{{end}}

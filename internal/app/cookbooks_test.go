@@ -78,8 +78,8 @@ func TestCookbookSectionsAndReimport(t *testing.T) {
 		strings.Index(initial, "<h3>Starters</h3>") > strings.Index(initial, "<h3>Soups</h3>") {
 		t.Fatal("cookbook did not show the filtered recipe and reordered sections")
 	}
-	if filtered := get("/?cookbook=1&q=tomato&origin=own", a.browse); strings.Contains(filtered, "Tomato Soup") {
-		t.Fatal("archive recipe matched the manual-origin filter")
+	if filtered := get("/?cookbook=1&q=tomato&origin=own&collection=999", a.browse); !strings.Contains(filtered, "Tomato Soup") {
+		t.Fatal("obsolete origin and collection parameters hid a library recipe")
 	}
 	post("place", "1", "2", "", key)
 	post("delete-section", "1", "2", "", "")

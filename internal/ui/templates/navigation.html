@@ -1,6 +1,0 @@
-{{define "navigation-groups"}}
-{{range .}}{{if .Links}}<section class="ui-navigation-group"{{if .Title}} aria-label="{{.Title}}"{{end}}>
-  {{if .Title}}<h2>{{.Title}}</h2>{{end}}
-  <ul class="ui-navigation-list">{{range .Links}}<li>{{template "link" .}}</li>{{end}}</ul>
-</section>{{end}}{{end}}
-{{end}}

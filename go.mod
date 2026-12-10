@@ -2,7 +2,10 @@ module github.com/malwikl/cookindex
 
 go 1.26.0
 
-require modernc.org/sqlite v1.63.0
+require (
+	github.com/malwikl/uikittest v0.1.0
+	modernc.org/sqlite v1.63.0
+)
 
 require (
 	github.com/coreos/go-oidc/v3 v3.21.0 // indirect

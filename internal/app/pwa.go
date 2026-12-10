@@ -5,7 +5,7 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/malwikl/cookindex/internal/ui"
+	"github.com/malwikl/uikittest/ui"
 )
 
 //go:embed web/pwa/*

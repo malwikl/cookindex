@@ -26,7 +26,7 @@ import (
 
 	"github.com/gen2brain/h265/heic"
 	"github.com/malwikl/authkit"
-	"github.com/malwikl/cookindex/internal/ui"
+	"github.com/malwikl/uikittest/ui"
 	_ "modernc.org/sqlite"
 )
 
@@ -476,7 +476,7 @@ func renderSharedPage(w http.ResponseWriter, p page, titleKey, content string) {
 	}
 	err := sharedRenderer.Render(w, ui.Page{
 		MoreTranslucent: p.materialValue() == "0", Opaque: p.materialValue() == "2",
-		Language: p.Lang, Theme: p.Theme, LanguageChoice: p.LanguageChoice,
+		Language: p.Lang, Theme: p.Theme, ThemeColor: "#fffdf9", DarkThemeColor: "#191816", LanguageChoice: p.LanguageChoice,
 		App: "CookIndex", Title: title, Heading: title,
 		Back: back, Depth: 1, Section: section, Narrow: !p.Cooking, Main: mainPage,
 		Tabs:        tabs,
@@ -605,7 +605,7 @@ func renderSettings(w http.ResponseWriter, p page) {
 	title := translate(p.Lang, "Settings")
 	err := sharedRenderer.Render(w, ui.Page{
 		MoreTranslucent: p.materialValue() == "0", Opaque: p.materialValue() == "2",
-		Language: p.Lang, Theme: p.Theme, LanguageChoice: p.LanguageChoice,
+		Language: p.Lang, Theme: p.Theme, ThemeColor: "#fffdf9", DarkThemeColor: "#191816", LanguageChoice: p.LanguageChoice,
 		App: "CookIndex", Title: title, Depth: 0, Section: "settings", Narrow: true, Main: true,
 		Tabs:    settingsTabs(p),
 		Labels:  shellLabels(p.Lang),
@@ -836,13 +836,13 @@ func renderLibrary(w http.ResponseWriter, p page) {
 	}
 	err := libraryRenderer.Render(w, ui.Page{
 		MoreTranslucent: p.materialValue() == "0", Opaque: p.materialValue() == "2",
-		Language: p.Lang, Theme: p.Theme, LanguageChoice: p.LanguageChoice,
+		Language: p.Lang, Theme: p.Theme, ThemeColor: "#fffdf9", DarkThemeColor: "#191816", LanguageChoice: p.LanguageChoice,
 		App: "CookIndex", Title: heading, TitleSubtitle: subtitle, CompactTitle: true, Main: p.Selected == nil, Back: parent,
 		DestinationGroups: destinations, DestinationSelection: selection, Tabs: tabs,
 		ViewActions: actions,
 		Labels:      labels,
 		Section:     "collection", Content: "library-content", Data: p,
-		Offline: p.Offline, RecipeTitle: title, Scripts: scripts,
+		Offline: p.Offline, BodyData: map[string]string{"recipe-title": title}, Scripts: scripts,
 		Stylesheets: []string{"/shared-pages.css", "/library.css", "/toolbar.css"},
 	})
 	if err != nil {

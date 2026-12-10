@@ -12,7 +12,7 @@ Status: design proposal; validate with users and current Apple Human Interface G
   not an inline form. Non-JavaScript browsers retain a disclosure fallback.
   The backend still preserves library recipes.
 * Swipeout, modal enhancement, pull-to-refresh, and corner-anchored glass
-  overlays are authored in `uikittest/ui`, then mirrored into `internal/ui`.
+  overlays are authored in `uikittest/ui`, then consumed through the pinned Go module.
   Cookbook-specific forms, labels, routes, and database operations stay here.
 * The cookbook list opts into pull-to-refresh. Timer and navigation overlays
   cover the trigger and anchor to its nearest viewport corner.

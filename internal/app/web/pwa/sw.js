@@ -1,9 +1,9 @@
-const shell = "cookindex-shell-v45";
+const shell = "cookindex-shell-v46";
 const copies = "myrecipes-copies-v1";
 const assets = ["/offline", "/bootstrap.css", "/style.css", "/tokens.css", "/epilogue.woff2",
   "/app.js", "/menu.js", "/browse.js", "/cook.js", "/editor.js", "/timer.js",
   "/app-192.png", "/app-512.png", "/manifest.webmanifest",
-  "/ui/app.css", "/ui/app.js", "/ui/swipeout.css", "/ui/swipeout.js", "/ui/dialog.css", "/ui/dialog.js", "/ui/refresh.css", "/ui/refresh.js", "/ui/overlay.css", "/ui/overlay.js", "/ui/list.css", "/ui/list.js", "/ui/fields.css", "/ui/toolbar.css", "/ui/toolbar.js", "/ui/navigation.js", "/ui/navigation.css", "/ui/icons.svg", "/shared-pages.css", "/library.css", "/settings.js", "/toolbar.css", "/cookbooks.js"];
+  "/ui/app.css", "/ui/app.js", "/ui/swipeout.css", "/ui/swipeout.js", "/ui/dialog.css", "/ui/dialog.js", "/ui/refresh.css", "/ui/refresh.js", "/ui/overlay.css", "/ui/overlay.js", "/ui/list.css", "/ui/list.js", "/ui/list-components.js", "/ui/fields.css", "/ui/toolbar.css", "/ui/toolbar.js", "/ui/navigation.js", "/ui/navigation.css", "/ui/icons.svg", "/shared-pages.css", "/library.css", "/settings.js", "/toolbar.css", "/cookbooks.js"];
 const recipeRoute = /^\/(recipes|cook)\/([A-Za-z0-9_-]+)$/;
 let pending = Promise.resolve();
 

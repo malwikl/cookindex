@@ -5,6 +5,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY go.mod go.sum ./
+ARG GOPRIVATE
+RUN --mount=type=secret,id=go_netrc,target=/root/.netrc go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/
 ARG TARGETOS
@@ -15,6 +17,8 @@ ARG BUILD_NUMBER=local
 ARG BUILD_TIME
 RUN build_time="${BUILD_TIME:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" \
     && go get "github.com/malwikl/authkit@${AUTHKIT_VERSION}" \
+    && uikittest_dir="$(go list -m -f '{{.Dir}}' github.com/malwikl/uikittest)" \
+    && install -D -m 0644 "$uikittest_dir/LICENSE" /out/uikittest-LICENSE \
     && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
         -ldflags="-X github.com/malwikl/cookindex/internal/app.buildVersion=${BUILD_VERSION} -X github.com/malwikl/cookindex/internal/app.buildNumber=${BUILD_NUMBER} -X github.com/malwikl/cookindex/internal/app.buildTime=${build_time}" \
         -o /out/cookindex ./cmd/cookindex
@@ -35,6 +39,7 @@ RUN install -d /data \
 COPY --from=go-build --chown=0:0 --chmod=0555 /out/cookindex /usr/local/bin/cookindex
 COPY --from=python-build /opt/venv /opt/venv
 COPY LICENSE THIRD_PARTY_NOTICES.md requirements.txt /usr/share/doc/cookindex/
+COPY --from=go-build /out/uikittest-LICENSE /usr/share/doc/cookindex/licenses/uikittest/LICENSE
 COPY --from=go-build /src/go.mod /usr/share/doc/cookindex/
 COPY licenses/ /usr/share/doc/cookindex/licenses/
 COPY internal/app/web/epilogue-OFL.txt /usr/share/doc/cookindex/web/

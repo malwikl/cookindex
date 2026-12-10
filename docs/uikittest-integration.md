@@ -9,3 +9,9 @@ set `GOPRIVATE=github.com/malwikl/uikittest` when downloading Go modules. For
 Docker, pass `--build-arg GOPRIVATE=github.com/malwikl/uikittest` and provide GitHub
 credentials as `--secret id=go_netrc,src=/path/to/netrc`. BuildKit mounts the
 credentials for dependency download.
+
+GitHub Actions uses the read-only UIKitTest deploy key stored as
+`UIKITTEST_DEPLOY_KEY` in CookIndex. Jobs that download the module skip fork and
+Dependabot pull requests because GitHub withholds that repository secret. Go
+and Docker build caches containing private module source stay off GitHub Actions
+shared caches.

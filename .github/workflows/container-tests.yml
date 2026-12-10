@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   runtime:
+    if: (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'))
     name: Container runtime (${{ matrix.runner }})
     strategy:
       fail-fast: false
@@ -23,10 +24,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: ./.github/actions/uikittest-access
+        with:
+          deploy-key: ${{ secrets.UIKITTEST_DEPLOY_KEY }}
       - name: ShellCheck service scripts
         run: find root -type f -perm -111 -exec shellcheck --shell=bash {} +
       - name: Build candidate image
-        run: docker build --tag cookindex:candidate .
+        run: docker build --build-arg GOPRIVATE --secret id=uikittest_key,src="$RUNNER_TEMP/uikittest-key" --tag cookindex:candidate .
       - name: Verify the application and initialization security policy
         run: |
           set -o pipefail

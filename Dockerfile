@@ -2,11 +2,21 @@
 FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS go-build
 RUN apt-get update \
     && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends openssh-client \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY go.mod go.sum ./
 ARG GOPRIVATE
-RUN --mount=type=secret,id=go_netrc,target=/root/.netrc go mod download
+RUN --mount=type=secret,id=go_netrc,target=/root/.netrc \
+    --mount=type=secret,id=uikittest_key \
+    --mount=type=bind,source=.github/actions/uikittest-access/known_hosts,target=/run/uikittest_known_hosts \
+    if [ -f /run/secrets/uikittest_key ]; then \
+        export GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0=url.ssh://git@github.com/malwikl/uikittest.insteadOf \
+            GIT_CONFIG_VALUE_0=https://github.com/malwikl/uikittest \
+            GIT_SSH_COMMAND="ssh -i /run/secrets/uikittest_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/run/uikittest_known_hosts"; \
+    fi \
+    && go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/
 ARG TARGETOS

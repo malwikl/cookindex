@@ -1,0 +1,24 @@
+name: Configure UIKitTest access
+description: Configure read-only access to the private UIKitTest Go module.
+inputs:
+  deploy-key:
+    description: UIKitTest read-only SSH deploy key
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        UIKITTEST_DEPLOY_KEY: ${{ inputs.deploy-key }}
+      run: |
+        set -euo pipefail
+        if [[ -z "$UIKITTEST_DEPLOY_KEY" ]]; then
+          echo "::error::The UIKITTEST_DEPLOY_KEY secret is required to download UIKitTest."
+          exit 1
+        fi
+        key="$RUNNER_TEMP/uikittest-key"
+        (umask 077; printf '%s\n' "$UIKITTEST_DEPLOY_KEY" > "$key")
+        git config --global url."ssh://git@github.com/malwikl/uikittest".insteadOf https://github.com/malwikl/uikittest
+        printf 'GOPRIVATE=github.com/malwikl/uikittest\n' >> "$GITHUB_ENV"
+        printf 'GIT_SSH_COMMAND=ssh -i "%s" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="%s"\n' \
+          "$key" "$GITHUB_ACTION_PATH/known_hosts" >> "$GITHUB_ENV"

@@ -14,16 +14,21 @@ permissions:
 
 jobs:
   go-vulnerabilities:
+    if: (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'))
     name: Go vulnerability scan
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: ./.github/actions/uikittest-access
+        with:
+          deploy-key: ${{ secrets.UIKITTEST_DEPLOY_KEY }}
       - uses: actions/setup-go@v7
         with:
           go-version: "1.26.x"
           check-latest: true
+          cache: false
       - name: Install govulncheck
         run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
       - name: Scan Go dependencies
@@ -49,7 +54,7 @@ jobs:
         run: python -m pip_audit --disable-pip --no-deps -r requirements.txt
 
   container-vulnerabilities:
-    if: github.event_name != 'schedule' || github.event.schedule == '47 5 * * 1'
+    if: (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) && (github.event_name != 'schedule' || github.event.schedule == '47 5 * * 1')
     name: Container vulnerability scan (${{ matrix.stage }})
     runs-on: ubuntu-24.04
     strategy:
@@ -60,6 +65,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: ./.github/actions/uikittest-access
+        with:
+          deploy-key: ${{ secrets.UIKITTEST_DEPLOY_KEY }}
       - name: Build image
         env:
           STAGE: ${{ matrix.stage }}
@@ -68,7 +76,7 @@ jobs:
           if [[ "$STAGE" != final ]]; then
             args+=(--target "$STAGE")
           fi
-          docker build --pull "${args[@]}" --tag dependency-audit:local .
+          docker build --pull --build-arg GOPRIVATE --secret id=uikittest_key,src="$RUNNER_TEMP/uikittest-key" "${args[@]}" --tag dependency-audit:local .
       - uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         id: grype
         with:

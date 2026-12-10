@@ -18,3 +18,4 @@
 
 !root/
 !root/**
+!.github/actions/uikittest-access/known_hosts

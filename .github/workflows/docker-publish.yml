@@ -110,12 +110,15 @@ jobs:
         with:
           ref: ${{ needs.validate.outputs.source_sha }}
           persist-credentials: false
+      - uses: ./.github/actions/uikittest-access
+        with:
+          deploy-key: ${{ secrets.UIKITTEST_DEPLOY_KEY }}
       - name: ShellCheck service scripts
         run: find root -type f -perm -111 -exec shellcheck --shell=bash {} +
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
       - name: Resolve latest AuthKit release
         id: authkit
         run: |
@@ -150,7 +153,8 @@ jobs:
           AUTHKIT_VERSION: ${{ steps.authkit.outputs.version }}
           BUILD_TIME: ${{ steps.build.outputs.time }}
         run: |
-          docker build --build-arg AUTHKIT_VERSION --build-arg BUILD_VERSION \
+          docker build --build-arg GOPRIVATE --secret id=uikittest_key,src="$RUNNER_TEMP/uikittest-key" \
+            --build-arg AUTHKIT_VERSION --build-arg BUILD_VERSION \
             --build-arg BUILD_NUMBER --build-arg BUILD_TIME --tag cookindex:smoke .
           docker run --detach --rm --name cookindex-smoke --publish 127.0.0.1:18080:8080 cookindex:smoke
           trap 'docker stop cookindex-smoke >/dev/null 2>&1 || true' EXIT
@@ -176,6 +180,9 @@ jobs:
         with:
           ref: ${{ needs.validate.outputs.source_sha }}
           persist-credentials: false
+      - uses: ./.github/actions/uikittest-access
+        with:
+          deploy-key: ${{ secrets.UIKITTEST_DEPLOY_KEY }}
       - name: Set image name
         id: image
         env:
@@ -246,7 +253,10 @@ jobs:
           context: .
           file: Dockerfile
           platforms: linux/amd64,linux/arm64
+          secret-files: |
+            uikittest_key=${{ runner.temp }}/uikittest-key
           build-args: |
+            GOPRIVATE=github.com/malwikl/uikittest
             AUTHKIT_VERSION=${{ needs.test.outputs.authkit_version }}
             BUILD_VERSION=${{ needs.validate.outputs.version }}
             BUILD_NUMBER=${{ github.run_number }}.${{ github.run_attempt }}
@@ -256,8 +266,6 @@ jobs:
           provenance: mode=max
           outputs: type=oci,dest=${{ runner.temp }}/release-image,tar=false
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
       - name: Verify SBOM and provenance in the release artifact
         run: bash scripts/check-image-attestations.sh "$RUNNER_TEMP/release-image"
       - name: Check Dockerfile configuration

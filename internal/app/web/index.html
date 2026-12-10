@@ -186,7 +186,9 @@
   <meta name="description" content="{{t .Lang "Browse your recipes, adjust quantities, and cook step by step."}}">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/app-192.png">
+  <link rel="stylesheet" href="/ui/app.css">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/toolbar.css">
   <script src="/app.js" defer></script>
   <script src="/menu.js" defer></script>
   <script src="/timer.js" defer></script>
@@ -194,7 +196,7 @@
   <script src="/cook.js" defer></script>
   <script src="/editor.js" defer></script>
 </head>
-<body {{if .Offline}}data-offline{{end}} {{with .Selected}}data-recipe-title="{{.Title}}"{{end}}>
+<body data-accent="cookindex" {{if .Offline}}data-offline{{end}} {{with .Selected}}data-recipe-title="{{.Title}}"{{end}}>
 <div id="app-screen">
 {{$lang := .Lang}}
 {{with .FolderImport}}

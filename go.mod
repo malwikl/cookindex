@@ -3,7 +3,7 @@ module github.com/malwikl/cookindex
 go 1.26.0
 
 require (
-	github.com/malwikl/uikittest v0.1.0
+	github.com/malwikl/uikittest v0.2.0
 	modernc.org/sqlite v1.63.0
 )
 

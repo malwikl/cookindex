@@ -16,16 +16,15 @@ func (a app) registerPWA(mux *http.ServeMux) {
 		w.Header().Set("Cache-Control", "no-cache")
 		p := page{Lang: "en", Material: preference(r, "material", "0", "1", "2")}
 		w.Header().Add("Vary", "Cookie")
-		err := sharedRenderer.Render(w, ui.Page{
+		err := sharedRenderer.Render(w, cookIndexPage(ui.Page{
 			MoreTranslucent: p.materialValue() == "0", Opaque: p.materialValue() == "2",
 			Language: "en", Theme: preference(r, "theme", "light", "dark"), App: "CookIndex", Title: "Offline recipes",
 			Section: "collection", Main: true, Narrow: true, OfflineHome: true,
 			Tabs:    sharedTabs("en", "collection"),
 			Content: "offline-content", ViewActions: &ui.ViewActions{Template: "shared-timer"}, Data: page{Lang: "en"},
-			Manifest: "/manifest.webmanifest", TouchIcon: "/app-192.png",
 			Scripts:     []string{"/app.js", "/timer.js", "/settings.js"},
 			Stylesheets: []string{"/shared-pages.css", "/toolbar.css"},
-		})
+		}, false))
 		if err != nil {
 			log.Printf("render offline home: %v", err)
 		}

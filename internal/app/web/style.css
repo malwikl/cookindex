@@ -696,9 +696,6 @@ body[data-offline] .library.selected { grid-template-columns: minmax(0, 1fr); }
   --well: light-dark(#f4f0ea, #302c27);
   --ink: var(--text);
   --line: var(--edge);
-  --recipe-heading: light-dark(#a43f35, #efa89c);
-  --recipe-green: light-dark(#2f7566, #a4d8c6);
-  --recipe-selection: light-dark(#eef5f1, #293d34);
   background: transparent;
   color: var(--ink);
   font-weight: 400;
@@ -724,7 +721,7 @@ body[data-offline] .library.selected { grid-template-columns: minmax(0, 1fr); }
   content: "";
   display: block;
   aspect-ratio: 4 / 3;
-  background: linear-gradient(135deg, var(--well), var(--recipe-selection));
+  background: linear-gradient(135deg, var(--well), var(--wash));
   border-bottom: 1px solid var(--line);
 }
 .library:not(.selected) .recipe-list a > span > strong { order: 0; }
@@ -763,8 +760,8 @@ body[data-offline] .library.selected { grid-template-columns: minmax(0, 1fr); }
 }
 .library .recipe-list a:hover,
 .library .recipe-list a[aria-current] {
-  background: var(--recipe-selection);
-  border-color: var(--recipe-green);
+  background: var(--wash);
+  border-color: var(--accent);
 }
 .library.selected .recipe-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .library.selected .recipe-list a {
@@ -773,10 +770,10 @@ body[data-offline] .library.selected { grid-template-columns: minmax(0, 1fr); }
   background: transparent;
 }
 .library.selected .recipe-list a[aria-current] {
-  background: var(--recipe-selection);
-  box-shadow: inset 3px 0 var(--recipe-green);
+  background: var(--wash);
+  box-shadow: inset 3px 0 var(--accent);
 }
-.library.selected .recipe-list a:hover { background: var(--recipe-selection); }
+.library.selected .recipe-list a:hover { background: var(--wash); }
 .library.selected .recipe-list img {
   flex-basis: 4rem;
   width: 4rem;
@@ -821,7 +818,7 @@ body[data-offline] .library.selected { grid-template-columns: minmax(0, 1fr); }
   background: var(--surface);
 }
 .library .section-card h2 {
-  color: var(--recipe-heading);
+  color: var(--accent);
   font-family: var(--font-body);
   font-size: calc(1rem * var(--ui-text-scale, 1));
   letter-spacing: .045em;

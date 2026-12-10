@@ -1,17 +1,28 @@
 /* Use the recipe page background across the CookIndex shell. */
 :root { --background: light-dark(#fffdf9, #191816); }
 
+@media (min-width: 62.5rem) {
+  :root { --header-width: none; --content-width: none; }
+  body > main[data-section="cookbooks"]:has(.cookbook-list),
+  main[data-section="cookbooks"] .cookbook-manager:has(.cookbook-list) {
+    max-inline-size: none;
+  }
+}
+
+body[data-accent="cookindex"] {
+  --accent-light: #2f7566;
+  --accent-dark: #a4d8c6;
+}
+
 /* CookIndex's appearance preference is application policy, not framework CSS. */
 :root[data-theme="light"] {
   color-scheme: light; --surface: #fff; --text: #1c1c1e; --muted: #636366;
-  --accent: #0066cc; --switch-on: #248a3d; --icon-tile-background: #007aff;
   --selected: #e9e9ee; --edge: #c6c6c8; --danger: #b42318;
   --glass-regular: rgb(245 245 250 / 62%); --tab-selected: rgb(255 255 255 / 72%);
   --glass-shadow: 0 8px 24px rgb(0 0 0 / 10%);
 }
 :root[data-theme="dark"] {
   color-scheme: dark; --surface: #1c1c1e; --text: #f5f5f7; --muted: #aeaeb2;
-  --accent: #64b5ff; --switch-on: #30d158; --icon-tile-background: #0a84ff;
   --selected: #3a3a3c; --edge: #545458; --danger: #ff6961;
   --glass-regular: rgb(38 38 40 / 62%); --tab-selected: rgb(255 255 255 / 16%);
   --glass-shadow: 0 12px 32px rgb(0 0 0 / 32%);
@@ -50,9 +61,6 @@
   --text: light-dark(#241f1b, #f3eee7);
   --muted: light-dark(#6f665f, #c0b6aa);
   --edge: light-dark(#ded6cf, #51483f);
-  --accent: light-dark(#2f7566, #a4d8c6);
-  --selected: light-dark(#eef5f1, #293d34);
-  --focus: var(--accent);
   --glass-regular: light-dark(rgb(255 253 249 / 62%), rgb(25 24 22 / 62%));
   --glass: var(--glass-regular);
   --tab-selected: light-dark(rgb(255 255 255 / 78%), rgb(255 253 249 / 12%));

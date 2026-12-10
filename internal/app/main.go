@@ -474,7 +474,7 @@ func renderSharedPage(w http.ResponseWriter, p page, titleKey, content string) {
 	if !p.Cooking {
 		tabs = tabsWithSettingsReturn(p.Lang, section, back)
 	}
-	err := sharedRenderer.Render(w, ui.Page{
+	err := sharedRenderer.Render(w, cookIndexPage(ui.Page{
 		MoreTranslucent: p.materialValue() == "0", Opaque: p.materialValue() == "2",
 		Language: p.Lang, Theme: p.Theme, ThemeColor: "#fffdf9", DarkThemeColor: "#191816", LanguageChoice: p.LanguageChoice,
 		App: "CookIndex", Title: title, Heading: title,
@@ -484,7 +484,7 @@ func renderSharedPage(w http.ResponseWriter, p page, titleKey, content string) {
 		Labels:      shellLabels(p.Lang), Refresh: refresh,
 		Content: content, Data: p, Offline: p.Offline,
 		Scripts: scripts, Stylesheets: []string{"/shared-pages.css", "/toolbar.css"},
-	})
+	}, p.AuthEnabled))
 	if err != nil {
 		log.Printf("render %s: %v", content, err)
 	}
@@ -601,9 +601,18 @@ func settingsData(p page) settingsPageData {
 	return data
 }
 
+func cookIndexPage(config ui.Page, authEnabled bool) ui.Page {
+	config.Accent = "cookindex"
+	if !authEnabled {
+		config.Manifest = "/manifest.webmanifest"
+		config.TouchIcon = "/app-192.png"
+	}
+	return config
+}
+
 func renderSettings(w http.ResponseWriter, p page) {
 	title := translate(p.Lang, "Settings")
-	err := sharedRenderer.Render(w, ui.Page{
+	err := sharedRenderer.Render(w, cookIndexPage(ui.Page{
 		MoreTranslucent: p.materialValue() == "0", Opaque: p.materialValue() == "2",
 		Language: p.Lang, Theme: p.Theme, ThemeColor: "#fffdf9", DarkThemeColor: "#191816", LanguageChoice: p.LanguageChoice,
 		App: "CookIndex", Title: title, Depth: 0, Section: "settings", Narrow: true, Main: true,
@@ -611,7 +620,7 @@ func renderSettings(w http.ResponseWriter, p page) {
 		Labels:  shellLabels(p.Lang),
 		Content: "settings-content", ViewActions: &ui.ViewActions{Template: "shared-timer"}, Data: settingsData(p),
 		Scripts: []string{"/menu.js", "/settings.js", "/timer.js"}, Stylesheets: []string{"/shared-pages.css", "/toolbar.css"},
-	})
+	}, p.AuthEnabled))
 	if err != nil {
 		log.Printf("render settings: %v", err)
 	}
@@ -834,7 +843,7 @@ func renderLibrary(w http.ResponseWriter, p page) {
 		actions = libraryDetailActions(p)
 		destinations, selection = nil, nil
 	}
-	err := libraryRenderer.Render(w, ui.Page{
+	err := libraryRenderer.Render(w, cookIndexPage(ui.Page{
 		MoreTranslucent: p.materialValue() == "0", Opaque: p.materialValue() == "2",
 		Language: p.Lang, Theme: p.Theme, ThemeColor: "#fffdf9", DarkThemeColor: "#191816", LanguageChoice: p.LanguageChoice,
 		App: "CookIndex", Title: heading, TitleSubtitle: subtitle, CompactTitle: true, Main: p.Selected == nil, Back: parent,
@@ -844,7 +853,7 @@ func renderLibrary(w http.ResponseWriter, p page) {
 		Section:     "collection", Content: "library-content", Data: p,
 		Offline: p.Offline, BodyData: map[string]string{"recipe-title": title}, Scripts: scripts,
 		Stylesheets: []string{"/shared-pages.css", "/library.css", "/toolbar.css"},
-	})
+	}, p.AuthEnabled))
 	if err != nil {
 		log.Printf("render library: %v", err)
 	}

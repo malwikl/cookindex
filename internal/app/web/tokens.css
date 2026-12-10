@@ -15,13 +15,11 @@
   --muted: light-dark(#515b56, #b7c3bb);
   --line: light-dark(#d4dcd5, #3f4c45);
   --strong-rule: light-dark(#485650, #798e83);
-  --accent: light-dark(#00655d, #9be2ce);
-  --wash: light-dark(#d8eee7, #263d35);
-  --primary-text: light-dark(#fff, #10251d);
-  --primary-hover: light-dark(#005148, #b9f2e2);
+  --wash: var(--accent-tint, var(--selected));
+  --primary-text: var(--on-accent, var(--surface));
+  --primary-hover: var(--accent-hover, var(--accent));
   --error-background: light-dark(#fbe8e4, #432824);
   --error-text: light-dark(#842d22, #ffc4b8);
-  --focus: var(--accent);
   --font-body: Epilogue, system-ui, sans-serif;
   --font-display: var(--font-body);
   --radius: .55rem;

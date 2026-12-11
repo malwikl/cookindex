@@ -1,6 +1,20 @@
 /* Use the recipe page background across the CookIndex shell. */
 :root { --background: light-dark(#fffdf9, #191816); }
 
+/* Leave the top edge clear so iOS WebKit can show scrolling content behind
+   the status bar. The toolbar still clears the Home Screen safe area. */
+@supports (-webkit-touch-callout: none) {
+  body[data-accent="cookindex"] {
+    --toolbar-edge-gap: .75rem;
+    padding-block-start: var(--toolbar-edge-gap);
+  }
+
+  body[data-accent="cookindex"] > .shell {
+    inset-block-start: var(--toolbar-edge-gap);
+    padding-block-start: max(0px, var(--space) - var(--toolbar-edge-gap), env(safe-area-inset-top) - var(--toolbar-edge-gap));
+  }
+}
+
 @media (min-width: 62.5rem) {
   :root { --header-width: none; --content-width: none; }
   body > main[data-section="cookbooks"]:has(.cookbook-list),

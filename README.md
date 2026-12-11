@@ -2,6 +2,8 @@
 
 CookIndex is a self-hosted recipe collection and cooking app. Import a Mela archive or paste a public recipe URL, then organize, edit, and cook your recipes from any browser. The Go server embeds the web interface and stores recipes and photos in SQLite. An optional Python helper handles recipe websites.
 
+![CookIndex recipe library showing four sample recipes with photos, cooking times, servings, and categories](docs/cookindex-library.jpg)
+
 ## What you can do
 
 - Import a `.melarecipes` archive, add recipes from public websites, and export individual recipes or the full collection in Mela format.

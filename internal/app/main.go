@@ -603,6 +603,8 @@ func settingsData(p page) settingsPageData {
 
 func cookIndexPage(config ui.Page, authEnabled bool) ui.Page {
 	config.Accent = "cookindex"
+	config.Favicon = "/app-192.png"
+	config.TouchIcon = "/app-192.png"
 	if authEnabled {
 		// The iOS Home Screen chrome is independent of offline support.
 		if config.Meta == nil {
@@ -612,7 +614,6 @@ func cookIndexPage(config ui.Page, authEnabled bool) ui.Page {
 		config.Meta["apple-mobile-web-app-status-bar-style"] = "black-translucent"
 	} else {
 		config.Manifest = "/manifest.webmanifest"
-		config.TouchIcon = "/app-192.png"
 	}
 	return config
 }
@@ -986,9 +987,7 @@ func Run() {
 		})
 		mux.Handle("/auth/", provider.Handler())
 	}
-	if mode == authkit.ModeNone {
-		a.registerPWA(mux)
-	}
+	a.registerPWA(mux)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
@@ -1093,7 +1092,8 @@ func Run() {
 	var handler http.Handler = mux
 	if mode != authkit.ModeNone {
 		gate := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == "/healthz" || r.URL.Path == "/auth" || strings.HasPrefix(r.URL.Path, "/auth/") {
+			if r.URL.Path == "/healthz" || r.URL.Path == "/app-192.png" || r.URL.Path == "/app-512.png" ||
+				r.URL.Path == "/auth" || strings.HasPrefix(r.URL.Path, "/auth/") {
 				mux.ServeHTTP(w, r)
 				return
 			}

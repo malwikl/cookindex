@@ -16,6 +16,8 @@ func TestHomeScreenStatusBarWithAndWithoutAuthentication(t *testing.T) {
 			`name="apple-mobile-web-app-capable" content="yes"`,
 			`name="apple-mobile-web-app-status-bar-style" content="black-translucent"`,
 			`name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"`,
+			`rel="icon" href="/app-192.png"`,
+			`rel="apple-touch-icon" href="/app-192.png"`,
 		} {
 			if strings.Count(body, meta) != 1 {
 				t.Errorf("auth enabled=%t: expected one instance of %s", authEnabled, meta)

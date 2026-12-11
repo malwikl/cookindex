@@ -12,6 +12,12 @@ import (
 var pwaAssets embed.FS
 
 func (a app) registerPWA(mux *http.ServeMux) {
+	registerPWAAsset(mux, "/app-192.png", "app-192.png", "image/png")
+	registerPWAAsset(mux, "/app-512.png", "app-512.png", "image/png")
+	if a.authEnabled {
+		return
+	}
+
 	mux.HandleFunc("GET /offline", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache")
 		p := page{Lang: "en", Material: preference(r, "material", "0", "1", "2")}
@@ -33,19 +39,21 @@ func (a app) registerPWA(mux *http.ServeMux) {
 		{"/app.js", "app.js", "text/javascript; charset=utf-8"},
 		{"/sw.js", "sw.js", "text/javascript; charset=utf-8"},
 		{"/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json"},
-		{"/app-192.png", "app-192.png", "image/png"},
-		{"/app-512.png", "app-512.png", "image/png"},
 		{"/bootstrap.css", "bootstrap.min.css", "text/css; charset=utf-8"},
 	} {
-		mux.HandleFunc("GET "+asset.path, func(w http.ResponseWriter, r *http.Request) {
-			data, err := pwaAssets.ReadFile("web/pwa/" + asset.name)
-			if err != nil {
-				http.NotFound(w, r)
-				return
-			}
-			w.Header().Set("Content-Type", asset.kind)
-			w.Header().Set("Cache-Control", "no-cache")
-			w.Write(data)
-		})
+		registerPWAAsset(mux, asset.path, asset.name, asset.kind)
 	}
+}
+
+func registerPWAAsset(mux *http.ServeMux, path, name, kind string) {
+	mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
+		data, err := pwaAssets.ReadFile("web/pwa/" + name)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", kind)
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Write(data)
+	})
 }

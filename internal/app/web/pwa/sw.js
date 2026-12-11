@@ -1,4 +1,4 @@
-const shell = "cookindex-shell-v49";
+const shell = "cookindex-shell-v50";
 const copies = "myrecipes-copies-v1";
 const assets = ["/offline", "/bootstrap.css", "/style.css", "/tokens.css", "/epilogue.woff2",
   "/app.js", "/menu.js", "/browse.js", "/cook.js", "/editor.js", "/timer.js",

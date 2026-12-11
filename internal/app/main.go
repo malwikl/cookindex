@@ -603,7 +603,14 @@ func settingsData(p page) settingsPageData {
 
 func cookIndexPage(config ui.Page, authEnabled bool) ui.Page {
 	config.Accent = "cookindex"
-	if !authEnabled {
+	if authEnabled {
+		// The iOS Home Screen chrome is independent of offline support.
+		if config.Meta == nil {
+			config.Meta = make(map[string]string, 2)
+		}
+		config.Meta["apple-mobile-web-app-capable"] = "yes"
+		config.Meta["apple-mobile-web-app-status-bar-style"] = "black-translucent"
+	} else {
 		config.Manifest = "/manifest.webmanifest"
 		config.TouchIcon = "/app-192.png"
 	}

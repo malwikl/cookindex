@@ -7,6 +7,23 @@ import (
 	"testing"
 )
 
+func TestHomeScreenStatusBarWithAndWithoutAuthentication(t *testing.T) {
+	for _, authEnabled := range []bool{false, true} {
+		result := httptest.NewRecorder()
+		renderSettings(result, page{Lang: "en", AuthEnabled: authEnabled})
+		body := result.Body.String()
+		for _, meta := range []string{
+			`name="apple-mobile-web-app-capable" content="yes"`,
+			`name="apple-mobile-web-app-status-bar-style" content="black-translucent"`,
+			`name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"`,
+		} {
+			if strings.Count(body, meta) != 1 {
+				t.Errorf("auth enabled=%t: expected one instance of %s", authEnabled, meta)
+			}
+		}
+	}
+}
+
 func TestOfflineRecipeViews(t *testing.T) {
 	a := testRecipeDB(t, false)
 	for key, data := range map[string]string{

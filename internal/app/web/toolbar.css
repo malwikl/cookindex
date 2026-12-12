@@ -1,18 +1,45 @@
 /* Use the recipe page background across the CookIndex shell. */
 :root { --background: light-dark(#fffdf9, #191816); }
 
-/* Leave the top edge clear so iOS WebKit can show scrolling content behind
-   the status bar. The toolbar still clears the Home Screen safe area. */
-@supports (-webkit-touch-callout: none) {
-  body[data-accent="cookindex"] {
-    --toolbar-edge-gap: .75rem;
-    padding-block-start: var(--toolbar-edge-gap);
-  }
+/* The sticky shell starts at the viewport edge. Its safe-area padding keeps
+   the controls below system chrome while the material spans the whole shell. */
+body[data-accent="cookindex"] > .shell {
+  --header-surface: color-mix(in srgb, var(--background) 88%, transparent);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
-  body[data-accent="cookindex"] > .shell {
-    inset-block-start: var(--toolbar-edge-gap);
-    padding-block-start: max(0px, var(--space) - var(--toolbar-edge-gap), env(safe-area-inset-top) - var(--toolbar-edge-gap));
+body[data-accent="cookindex"].more-translucent > .shell {
+  --header-surface: color-mix(in srgb, var(--background) 76%, transparent);
+}
+
+/* Paint behind the controls and stop at the edge of the header. */
+body[data-accent="cookindex"] > .shell::before {
+  inset: 0;
+  opacity: 1;
+  background: var(--background);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body[data-accent="cookindex"]:not(.opaque) > .shell::before {
+    background: var(--header-surface);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
   }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  body[data-accent="cookindex"]:not(.opaque) > .shell::before {
+    background: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+body[data-accent="cookindex"] > .skip-link:focus {
+  inset-block-start: env(safe-area-inset-top, 0px);
 }
 
 @media (min-width: 62.5rem) {

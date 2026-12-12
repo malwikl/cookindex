@@ -4,13 +4,14 @@
 /* The sticky shell starts at the viewport edge. Its safe-area padding keeps
    the controls below system chrome while the material spans the whole shell. */
 body[data-accent="cookindex"] > .shell {
-  --header-surface: color-mix(in srgb, var(--background) 88%, transparent);
+  --header-tint: color-mix(in srgb, var(--background) 88%, transparent);
+  --header-surface: var(--header-tint);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
 body[data-accent="cookindex"].more-translucent > .shell {
-  --header-surface: color-mix(in srgb, var(--background) 76%, transparent);
+  --header-tint: color-mix(in srgb, var(--background) 76%, transparent);
 }
 
 /* Paint behind the controls and stop at the edge of the header. */
@@ -27,6 +28,17 @@ body[data-accent="cookindex"] > .shell::before {
     background: var(--header-surface);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
+  }
+}
+
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    /* Fade the status-bar material to solid before it reaches the toolbar. */
+    body[data-accent="cookindex"] > .shell {
+      --header-surface: linear-gradient(to bottom,
+        var(--header-tint) max(0px, env(safe-area-inset-top) - 1rem),
+        var(--background) env(safe-area-inset-top));
+    }
   }
 }
 

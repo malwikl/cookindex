@@ -211,13 +211,36 @@ func preferredUnits(header string) string {
 }
 
 type recipeCard struct {
-	Recipe                   entry
-	URL, Source, Description string
-	Active, Lead             bool
+	Recipe                       entry
+	Lang, URL, Source, SourceURL string
+	Description                  string
+	Categories                   []string
+	Active, Lead                 bool
 }
 
 func (p page) Card(e entry) recipeCard {
-	card := recipeCard{Description: cardDescription(e.Text), Recipe: e, URL: p.RecipeURL(e.Key), Source: sourceName(e.Link), Active: p.Selected != nil && p.Selected.Key == e.Key}
+	card := recipeCard{
+		Recipe: e, Lang: p.Lang, URL: p.RecipeURL(e.Key), Description: cardDescription(e.Text),
+		Active: p.Selected != nil && p.Selected.Key == e.Key,
+	}
+	source := strings.TrimSpace(e.Link)
+	card.Source = sourceName(source)
+	if u, err := url.Parse(source); err == nil && u.Hostname() != "" && (u.Scheme == "http" || u.Scheme == "https") {
+		card.SourceURL = source
+	}
+	seen := make(map[string]bool)
+	for _, category := range e.Categories {
+		category = strings.TrimSpace(category)
+		key := strings.ToLower(category)
+		if category == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		card.Categories = append(card.Categories, category)
+		if len(card.Categories) == 3 {
+			break
+		}
+	}
 	if p.Selected == nil && len(p.Entries) > 0 {
 		first := p.Entries[0]
 		if p.CanGroup {

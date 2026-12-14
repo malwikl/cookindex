@@ -117,7 +117,7 @@
   function rememberCollection(screen) {
     const collection = screen.querySelector(".collection[data-list-url]");
     if (!collection) return;
-    const selected = collection.querySelector(".recipe-list a[aria-current]");
+    const selected = collection.querySelector(".recipe-card-link[aria-current]");
     if (selected) lastSelectedRecipes.set(collection.dataset.listUrl, selected.pathname);
     if (!collection.getClientRects().length) return;
 
@@ -139,10 +139,10 @@
     }
 
     const recipe = selected
-      ? collection.querySelector(".recipe-list a[aria-current]")?.pathname
+      ? collection.querySelector(".recipe-card-link[aria-current]")?.pathname
       : lastSelectedRecipes.get(collection.dataset.listUrl);
     if (!recipe) return;
-    const links = [...collection.querySelectorAll(".recipe-list a")].filter((link) => link.pathname === recipe);
+    const links = [...collection.querySelectorAll(".recipe-card-link")].filter((link) => link.pathname === recipe);
     const bounds = collection.getBoundingClientRect();
     const top = Math.max(0, bounds.top);
     const bottom = Math.min(window.innerHeight, bounds.bottom);
@@ -206,7 +206,7 @@
     const currentTimer = screen.querySelector(".timer");
     const updatedTimer = updated.querySelector(".timer");
     if (currentTimer && updatedTimer) updatedTimer.replaceWith(currentTimer);
-    keepListFocus = keepListFocus && document.activeElement?.matches(".recipe-list a");
+    keepListFocus = keepListFocus && document.activeElement?.matches(".recipe-card-link");
     screen.replaceWith(updated);
     for (const name of ["data-offline", "data-recipe-title"]) {
       if (incoming.body.hasAttribute(name)) document.body.setAttribute(name, incoming.body.getAttribute(name));
@@ -296,7 +296,7 @@
     const url = new URL(link.href);
     if (url.origin !== location.origin || url.hash || !appPath.test(url.pathname)) return;
     event.preventDefault();
-    if (!submitting) navigate(url, "push", event.detail === 0 && link.matches(".recipe-list a"));
+    if (!submitting) navigate(url, "push", event.detail === 0 && link.matches(".recipe-card-link"));
   });
 
   document.addEventListener("change", (event) => {

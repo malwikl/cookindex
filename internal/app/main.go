@@ -166,7 +166,6 @@ var views = template.Must(template.New("layout").Funcs(template.FuncMap{
 	"fontSizeField":      fontSizeField,
 	"groupingField":      groupingField,
 	"themeField":         themeField,
-	"frameworkCard":      frameworkCard,
 	"settingsDownload":   settingsDownload,
 	"settingsPlainLink":  settingsPlainLink,
 	"recipeLink":         recipeLink,
@@ -368,7 +367,7 @@ func fontSizeField(lang string) ui.FieldView {
 func compactLayoutField(lang string) ui.FieldView {
 	return ui.FieldView{ID: "compact-layout", Field: ui.Field{
 		Name: "compact-layout", Label: translate(lang, "Compact mode"), Kind: "switch",
-		Hint: translate(lang, "Use tighter spacing without reducing touch targets."),
+		Hint: translate(lang, "Use tighter spacing and show recipe photos beside the text on phones."),
 	}}
 }
 
@@ -385,38 +384,6 @@ func themeField(lang string) ui.FieldView {
 		ID:    "theme-choice",
 		Field: ui.Field{Name: "theme", Label: translate(lang, "Dark mode"), Kind: "switch"},
 	}
-}
-
-func frameworkCard(card recipeCard) ui.Card {
-	result := ui.Card{
-		URL: card.URL, Title: card.Recipe.Title, Language: card.Recipe.Language,
-		Description: card.Description,
-		Current:     card.Active, Priority: card.Lead,
-	}
-	// Gallery cards are previews, not a second taxonomy browser. Keep the
-	// complete categories on the detail page and in the existing navigation.
-	seen := make(map[string]bool)
-	for _, category := range card.Recipe.Categories {
-		category = strings.TrimSpace(category)
-		key := strings.ToLower(category)
-		if category == "" || seen[key] {
-			continue
-		}
-		seen[key] = true
-		result.Tags = append(result.Tags, category)
-		if len(result.Tags) == 3 {
-			break
-		}
-	}
-	if card.Recipe.Photos > 0 {
-		result.Image = "/photos/" + card.Recipe.Key + "/1"
-	}
-	for _, value := range []string{card.Recipe.TotalTime, card.Recipe.Yield, card.Source} {
-		if value != "" {
-			result.Meta = append(result.Meta, value)
-		}
-	}
-	return result
 }
 
 func renderAbout(w http.ResponseWriter, p page) {
@@ -478,7 +445,7 @@ func renderSharedPage(w http.ResponseWriter, p page, titleKey, content string) {
 		MoreTranslucent: p.materialValue() == "0", Opaque: p.materialValue() == "2",
 		Language: p.Lang, Theme: p.Theme, ThemeColor: "#fffdf9", DarkThemeColor: "#191816", LanguageChoice: p.LanguageChoice,
 		App: "CookIndex", Title: title, Heading: title,
-		Back: back, Depth: 1, Section: section, Narrow: !p.Cooking, Main: mainPage,
+		Back: back, Depth: 1, Section: section, Narrow: !p.Cooking, Main: mainPage, CompactTitle: p.Cooking,
 		Tabs:        tabs,
 		ViewActions: &ui.ViewActions{Menus: toolbarMenus, Links: toolbarLinks, Template: toolbarName},
 		Labels:      shellLabels(p.Lang), Refresh: refresh,
@@ -761,7 +728,6 @@ var libraryRenderer = func() *ui.Renderer {
 		"fontSizeField":     fontSizeField,
 		"groupingField":     groupingField,
 		"themeField":        themeField,
-		"frameworkCard":     frameworkCard,
 		"settingsDownload":  settingsDownload,
 		"settingsPlainLink": settingsPlainLink,
 		"recipeLink":        recipeLink,

@@ -70,17 +70,37 @@ func TestArchiveReviewUsesUIShell(t *testing.T) {
 func TestCookingUsesUIShell(t *testing.T) {
 	w := httptest.NewRecorder()
 	p := page{Lang: "en", Cooking: true, Selected: &entry{Key: "abc", recipe: recipe{
-		Title: "Soup", Ingredients: "1 carrot", Instructions: "Chop carrot",
+		Title: "Soup", Ingredients: "1 carrot", Instructions: "# Prep\n1. Chop carrot\n# Cook\n7. Simmer",
 	}}}
 	p.Adapt.Scale = 1
 	renderSharedPage(w, p, p.Selected.Title, "cooking-content")
 	if strings.Contains(w.Body.String(), `<nav class="tabs"`) {
 		t.Error("cooking page should not render navigation tabs")
 	}
-	for _, want := range []string{"/ui/app.css", `id="cook"`, "Soup", "carrot", `id="steps"`, "/timer.js"} {
+	for _, want := range []string{"/ui/app.css", `id="cook"`, `data-title="compact"`, `class="toolbar-title" aria-hidden="true"><span>Soup</span>`, "carrot", `id="steps"`, "/timer.js"} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("cooking page missing %q", want)
 		}
+	}
+	if _, afterControls, found := strings.Cut(w.Body.String(), `id="step-controls"`); !found || !strings.Contains(afterControls, `id="instruction-scroll"`) {
+		t.Error("cooking step controls must precede the instruction scroll panel")
+	}
+	for _, want := range []string{
+		`data-section-format="Section {current} of {total}"`,
+		`data-page-format="Page {current} of {total}"`,
+		"<h3>Prep</h3>", "<h3>Cook</h3>", `<ol class="instruction-list" start="2">`, `<li value="7">Simmer</li>`,
+	} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Errorf("cooking instructions missing %q", want)
+		}
+	}
+	for _, pane := range []struct{ class, name string }{{"cook-ingredients", "Ingredients"}, {"cook-instructions", "Instructions"}} {
+		if !strings.Contains(w.Body.String(), `class="`+pane.class+`" aria-label="`+pane.name+`"`) {
+			t.Errorf("cooking pane %s must have an accessible name", pane.class)
+		}
+	}
+	if strings.Contains(w.Body.String(), `<h2 id="ingredients"`) || strings.Contains(w.Body.String(), `<h2 id="instructions"`) {
+		t.Error("cooking panes should render without visible section headings")
 	}
 	_, actions, found := strings.Cut(w.Body.String(), `class="toolbar-actions"`)
 	actions, _, _ = strings.Cut(actions, "</header>")
@@ -269,19 +289,23 @@ func TestThemeUsesFrameworkSelect(t *testing.T) {
 	}
 }
 
-func TestRecipeCardUsesFrameworkComponent(t *testing.T) {
+func TestRecipeCardShowsRecipeMetadata(t *testing.T) {
 	item := entry{Key: "abc", Photos: 1, recipe: recipe{
-		Title: "Soup & bread", Language: "en", Text: "Warm meal", TotalTime: "30 min",
-		Categories: []string{"Dinner"},
+		Title: "Soup & bread", Language: "en", Text: "Warm meal",
+		Yield: "4 portions", PrepTime: "10 min", CookTime: "20 min", TotalTime: "30 min",
+		Categories: []string{"Dinner"}, Link: "https://www.example.org/soup",
 	}}
 	p := page{Lang: "en", Entries: []entry{item}, Selected: &item}
 	p.Adapt.Scale = 1
 	w := httptest.NewRecorder()
 	renderLibrary(w, p)
 	for _, want := range []string{
-		`href="/recipes/abc"`, `aria-current="page"`, `src="/photos/abc/1"`,
-		`lang="en">Soup &amp; bread</strong>`, `class="card-meta"`, `30 min`,
-		`class="card-description">Warm meal`, `class="card-categories"`, `Dinner`,
+		`class="recipe-card-link" href="/recipes/abc" data-full-navigation aria-current="page"`,
+		`src="/photos/abc/1"`, `lang="en">Soup &amp; bread</strong>`,
+		`class="card-meta"`, `<dt>Yield</dt><dd>4 portions</dd>`,
+		`<dt>Prep.</dt><dd>10 min</dd>`, `<dt>Cook</dt><dd>20 min</dd>`, `<dt>Total</dt><dd>30 min</dd>`,
+		`class="card-description">Warm meal`, `class="card-categories"><span>Dinner</span>`,
+		`class="card-source" href="https://www.example.org/soup"`, `>example.org</a>`,
 	} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("recipe card missing %q", want)

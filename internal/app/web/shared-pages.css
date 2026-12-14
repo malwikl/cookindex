@@ -50,19 +50,42 @@
 .offline-list li { margin-block: .5rem; }
 .offline-list a { display: block; min-height: 44px; padding: .75rem; border-radius: .75rem; background: var(--surface); color: var(--text); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.cook { padding: 1rem; }
+main:has(> #cook) {
+  --cook-inset: .75rem;
+  --cook-bottom-inset: max(var(--cook-inset), env(safe-area-inset-bottom));
+  max-inline-size: none;
+  padding-block: var(--cook-inset) var(--cook-bottom-inset);
+}
+.cook {
+  display: grid;
+  min-block-size: calc(100dvh - var(--header-height, 3.5rem) - var(--cook-inset) - var(--cook-bottom-inset));
+}
 .cook-header { display: flex; justify-content: flex-end; }
+/* The recipe title lives in the toolbar even when cooking in fullscreen. */
+:root:fullscreen:has(body[data-title="compact"] #cook) .shell .toolbar-title { display: flex; }
 .cook-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 1rem; }
-.cook-grid section { min-width: 0; }
-.cook-scroll-frame { position: relative; }
-.cook-scroll { overflow-y: auto; overscroll-behavior: contain; }
-.cook-scroll:not(.ui-viewport-reading-pane) { max-height: 60vh; }
+.cook-grid > section { display: flex; flex-direction: column; min-inline-size: 0; }
+/* Older saved cooking pages still include their pane headings. */
+.cook-grid > section > h2 { display: none; }
+.cook-scroll-frame { position: relative; display: grid; flex: 1; min-block-size: 7rem; }
+.cook-scroll { min-block-size: 0; contain: size; overflow-y: auto; overscroll-behavior: contain; }
+.cook .cook-scroll-content {
+  padding-inline: clamp(.5rem, 2vw, 1rem);
+  font-size: calc(clamp(1.125rem, 2vw, 1.375rem) * var(--ui-text-scale, 1));
+  line-height: 1.5;
+}
+.cook-scroll.ui-viewport-reading-pane { max-block-size: none; }
 .cook-scroll-indicator { position: absolute; right: .5rem; pointer-events: none; }
 .cook-scroll-indicator.more-above { top: 0; transform: rotate(180deg); }
 .cook-scroll-indicator.more-below { bottom: 0; }
 .ingredient { padding-block: .3rem; }
 .ingredient input:checked + span { text-decoration: line-through; }
-.step-controls { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.step-controls { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-block-end: .75rem; }
+.cook :is(.ingredient-group, .instruction-group) > h3 { margin-block: 0 1rem; }
+.cook-ingredients .ingredient-group + .ingredient-group:has(> h3) { margin-block-start: 1.25rem; }
+.cook-instructions .instruction-list { margin: 0; padding-inline-start: 2rem; }
+.cook-instructions .instruction-list > li:not([hidden]) ~ li:not([hidden]) { margin-block-start: .5rem; }
+.cook-instructions .instruction-list li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
 .timer { position: relative; }
 .timer summary { list-style: none; cursor: pointer; }
 .timer-panel { position: absolute; right: 0; z-index: 20; min-width: 16rem; padding: 1rem; border: 1px solid; border-radius: .75rem; background: Canvas; color: CanvasText; }
@@ -70,4 +93,42 @@
 .timer-fields label { display: grid; min-width: 0; }
 .timer-fields input { min-width: 0; width: 100%; }
 .cook [hidden] { display: none !important; }
-@media (max-width: 40rem) { .cook-grid { grid-template-columns: 1fr; } .cook-scroll:not(.ui-viewport-reading-pane) { max-height: 35vh; } }
+@media (max-width: 40rem) {
+  .cook-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(min-content, 2fr) minmax(min-content, 3fr); }
+}
+@media (width > 40rem) {
+  .cook-grid { grid-template-rows: auto minmax(min-content, 1fr); }
+  .cook-grid > section { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
+  .cook-instructions > .step-controls { grid-row: 1; }
+  .cook-grid > section > :is(.cook-scroll-frame, p) { grid-row: 2; }
+}
+
+/* The shell's compact preference applies to the scoped recipe collection. */
+@media (width < 43.75rem), (max-height: 460px) and (hover: none) and (pointer: coarse) {
+  body[data-density="compact"] .legacy-content .library:not(.selected) .recipe-list { gap: .75rem; }
+  body[data-density="compact"] .legacy-content .library:not(.selected) .recipe-card {
+    --card-inset: .875rem;
+    --card-thumbnail: 6rem;
+    --card-gap: .875rem;
+    --card-indent: calc(var(--card-thumbnail) + var(--card-gap));
+    box-shadow: none;
+  }
+  body[data-density="compact"] .legacy-content .library:not(.selected) .recipe-card-link {
+    grid-template-columns: var(--card-thumbnail) minmax(0, 1fr);
+    gap: var(--card-gap);
+    align-items: start;
+    padding: var(--card-inset);
+  }
+  body[data-density="compact"] .legacy-content .library:not(.selected) .recipe-card:has(> .card-source) .recipe-card-link { padding-block-end: 0; }
+  body[data-density="compact"] .legacy-content .library:not(.selected) .recipe-card-content { padding: 0; gap: .5rem; }
+  body[data-density="compact"] .legacy-content .library:not(.selected) .recipe-card-link img,
+  body[data-density="compact"] .legacy-content .library:not(.selected) .recipe-card-link:not(:has(img))::before {
+    display: block;
+    width: var(--card-thumbnail); height: auto; border: 0; border-radius: .35rem;
+  }
+  body[data-density="compact"] .legacy-content .library:not(.selected) .recipe-card strong { font-size: calc(1.15rem * var(--ui-text-scale, 1)); }
+  body[data-density="compact"] .legacy-content .library:not(.selected) .card-description { -webkit-line-clamp: 3; }
+  body[data-density="compact"] .legacy-content .library:not(.selected) :is(.card-meta, .card-categories, .card-source) {
+    font-size: calc(.75rem * var(--ui-text-scale, 1));
+  }
+}

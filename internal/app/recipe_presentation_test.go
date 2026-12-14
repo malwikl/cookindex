@@ -7,15 +7,11 @@ import (
 )
 
 func TestRecipePreviewHasBoundedUniqueCategories(t *testing.T) {
-	card := frameworkCard(recipeCard{Recipe: entry{recipe: recipe{
-		Title: "Soup", Yield: "4 portions", TotalTime: "30 min",
+	card := (page{}).Card(entry{recipe: recipe{
 		Categories: []string{" Dinner ", "dinner", "", "Vegetarian", "Quick", "Soup"},
-	}}})
-	if got := strings.Join(card.Tags, "|"); got != "Dinner|Vegetarian|Quick" {
+	}})
+	if got := strings.Join(card.Categories, "|"); got != "Dinner|Vegetarian|Quick" {
 		t.Fatalf("preview categories = %q", got)
-	}
-	if got := strings.Join(card.Meta, "|"); got != "30 min|4 portions" {
-		t.Fatalf("preview metadata = %q", got)
 	}
 }
 

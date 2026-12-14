@@ -1,5 +1,5 @@
 const scrollOptions = { block: "nearest", inline: "nearest" };
-const current = document.querySelector(".recipe-list a[aria-current]");
+const current = document.querySelector(".recipe-card-link[aria-current]");
 if (current?.getClientRects().length) current.scrollIntoView(scrollOptions);
 
 document.addEventListener("keydown", (event) => {
@@ -29,7 +29,7 @@ document.addEventListener("keydown", (event) => {
   const direction = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
   const collection = document.querySelector(".collection");
   if (!direction || !collection?.getClientRects().length) return;
-  const cards = [...collection.querySelectorAll(".recipe-list a")];
+  const cards = [...collection.querySelectorAll(".recipe-card-link")];
   if (!cards.length) return;
   const focused = cards.indexOf(target);
   if (focused < 0 && target !== collection && target !== document.body && target !== document.documentElement) return;

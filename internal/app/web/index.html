@@ -107,7 +107,27 @@
 </details>
 {{end}}
 {{define "recipe-card"}}
-{{template "card" (frameworkCard .)}}
+<li class="recipe-card">
+  <a class="recipe-card-link" href="{{.URL}}" data-full-navigation {{if .Active}}aria-current="page"{{end}}>
+    {{if .Recipe.Photos}}<img src="/photos/{{.Recipe.Key}}/1" alt="" width="112" height="84" {{if .Lead}}fetchpriority="high"{{else}}loading="lazy"{{end}}>{{end}}
+    <div class="recipe-card-content">
+      <strong{{with .Recipe.Language}} lang="{{.}}"{{end}}>{{.Recipe.Title}}</strong>
+      {{with .Description}}<small class="card-description">{{.}}</small>{{end}}
+      {{if or .Recipe.Yield .Recipe.PrepTime .Recipe.CookTime .Recipe.TotalTime}}
+      <dl class="card-meta">
+        {{with .Recipe.Yield}}<div><dt>{{t $.Lang "Yield"}}</dt><dd>{{.}}</dd></div>{{end}}
+        {{with .Recipe.PrepTime}}<div><dt>{{t $.Lang "Prep."}}</dt><dd>{{.}}</dd></div>{{end}}
+        {{with .Recipe.CookTime}}<div><dt>{{t $.Lang "Cook"}}</dt><dd>{{.}}</dd></div>{{end}}
+        {{with .Recipe.TotalTime}}<div><dt>{{t $.Lang "Total"}}</dt><dd>{{.}}</dd></div>{{end}}
+      </dl>
+      {{end}}
+      {{with .Categories}}<small class="card-categories">{{range .}}<span>{{.}}</span>{{end}}</small>{{end}}
+    </div>
+  </a>
+  {{if .SourceURL}}
+  <a class="card-source" href="{{.SourceURL}}" target="_blank" rel="noopener noreferrer" aria-label="{{t .Lang "Source"}}, {{.Source}}">{{.Source}}</a>
+  {{else if .Source}}<small class="card-source">{{.Source}}</small>{{end}}
+</li>
 {{end}}
 {{define "ingredient-text"}}{{.Prefix}}{{with .Amount}}<strong class="quantity">{{.}}</strong>{{end}}{{.Name}}{{end}}
 {{define "timed-text"}}{{range durationParts .Text}}{{if .Seconds}}<span class="duration-text">{{.Text}}</span><button type="button" class="duration-action" data-timer-seconds="{{.Seconds}}" aria-label="{{printf (t $.Lang "Set timer for %s") .Text}}" title="{{printf (t $.Lang "Set timer for %s") .Text}}" hidden>{{template "action-icon" "clock"}}<span class="duration-value">{{.Text}}</span></button>{{else}}{{.Text}}{{end}}{{end}}{{end}}

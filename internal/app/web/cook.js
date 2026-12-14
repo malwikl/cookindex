@@ -32,9 +32,14 @@
 
     if (!cook) return;
     cook.classList.add("ui-reading-view");
-    // Saved offline pages may still contain the former navigation and cooking header.
+    // Saved offline pages may still contain the former navigation and page title.
     if (document.body.hasAttribute("data-offline")) {
       document.querySelector(".shell > .tabs")?.remove();
+      const pageTitle = document.querySelector("main > .page-title");
+      if (pageTitle) {
+        document.body.dataset.title = "compact";
+        pageTitle.classList.add("sr-only");
+      }
     }
     const previousButton = cook.querySelector("#fullscreen");
     if (previousButton) {
@@ -50,9 +55,8 @@
     cook.querySelectorAll(".ingredient:not(.ui-check-row)").forEach(row => row.classList.add("ui-check-row"));
 
     cook.querySelector("#instruction-scroll")?.classList.add("ui-viewport-reading-pane");
-    const panes = [...cook.querySelectorAll(".cook-scroll")];
     const indicatorObservers = [];
-    for (const pane of panes) {
+    for (const pane of cook.querySelectorAll(".cook-scroll")) {
       const frame = pane.closest(".cook-scroll-frame");
       if (!frame) continue;
       const above = frame.querySelector(".more-above");
@@ -79,12 +83,6 @@
         event.preventDefault();
         const step = Math.max(32, Math.round(pane.clientHeight * .15));
         pane.scrollBy(0, event.key === "ArrowUp" ? -step : step);
-      } else if (event.target === pane && event.key === "Tab") {
-        const next = panes[panes.indexOf(pane) + (event.shiftKey ? -1 : 1)];
-        if (next) {
-          event.preventDefault();
-          next.focus({preventScroll: true});
-        }
       } else if (event.target === pane && event.key === "Enter") {
         const control = [...pane.querySelectorAll("input[type=checkbox], .duration-action:not([hidden])")]
           .find((item) => item.getClientRects().length);
@@ -95,54 +93,72 @@
       }
     }, {signal});
 
-    const steps = [...document.querySelectorAll("#steps li")];
-    if (steps.length) {
-      const groups = [...document.querySelectorAll("#steps .instruction-group")];
-      const controls = document.querySelector("#step-controls");
-      const prev = document.querySelector("#prev");
-      const next = document.querySelector("#next");
-      const progress = document.querySelector("#step-progress");
-      const instructions = document.querySelector("#instruction-scroll");
-      let current = -1;
+    const groups = [...cook.querySelectorAll("#steps .instruction-group")];
+    const hasSections = groups.some(group => group.querySelector(":scope > h3"));
+    const pages = [];
+    for (const group of groups) {
+      const list = group.querySelector(":scope > .instruction-list");
+      if (!list) continue;
 
-      function show(index) {
-        const position = Math.max(0, Math.min(index, steps.length - 1));
-        if (position === current) return;
-        current = position;
-        instructions.scrollTop = 0;
-        steps.forEach((step, position) => {
-          step.hidden = position !== current;
-        });
-        const activeGroup = steps[current].closest(".instruction-group");
-        groups.forEach((group) => {
-          group.hidden = group !== activeGroup;
-        });
-        progress.textContent = progress.dataset.format.replace("{current}", current + 1).replace("{total}", steps.length);
-        prev.disabled = current === 0;
-        next.disabled = current === steps.length - 1;
+      const steps = [...list.querySelectorAll(":scope > li")];
+      let number = list.start;
+      for (const step of steps) {
+        // Keep the original marker even when earlier list items are hidden.
+        if (step.hasAttribute("value")) number = step.value;
+        else step.value = number;
+        number++;
       }
-
-      controls.hidden = false;
-      const stepContent = document.querySelector("#steps");
-      stepContent.classList.add("single-step");
-      stepContent.querySelectorAll(".instruction-list").forEach(list => list.classList.add("ui-list-unmarked"));
-      show(0);
-      prev.addEventListener("click", () => show(current - 1), {signal});
-      next.addEventListener("click", () => show(current + 1), {signal});
-      document.addEventListener("keydown", (event) => {
-        if (event.defaultPrevented || document.querySelector(".timer[open]")) return;
-        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        if (event.target.closest("input, textarea, select, [contenteditable], details")) return;
-        switch (event.key) {
-          case "ArrowLeft": show(current - 1); break;
-          case "ArrowRight": show(current + 1); break;
-          case "Home": show(0); break;
-          case "End": show(steps.length - 1); break;
-          default: return;
-        }
-        event.preventDefault();
-      }, {signal});
+      const pageSize = hasSections ? steps.length : 3;
+      for (let start = 0; start < steps.length; start += pageSize) {
+        pages.push({group, steps: steps.slice(start, start + pageSize)});
+      }
     }
+    if (!pages.length) return;
+
+    const controls = cook.querySelector("#step-controls");
+    const prev = cook.querySelector("#prev");
+    const next = cook.querySelector("#next");
+    const progress = cook.querySelector("#step-progress");
+    const instructions = cook.querySelector("#instruction-scroll");
+    const format = (hasSections ? progress.dataset.sectionFormat : progress.dataset.pageFormat) ?? "{current} / {total}";
+    // Older offline copies stored the controls after the scroll frame.
+    const frame = instructions.closest(".cook-scroll-frame");
+    if (frame?.nextElementSibling === controls) frame.before(controls);
+    const allSteps = pages.flatMap(page => page.steps);
+    let current = -1;
+
+    function show(index) {
+      const position = Math.max(0, Math.min(index, pages.length - 1));
+      if (position === current) return;
+      current = position;
+      const page = pages[current];
+      const visibleSteps = new Set(page.steps);
+      for (const group of groups) group.hidden = group !== page.group;
+      for (const step of allSteps) step.hidden = !visibleSteps.has(step);
+      instructions.scrollTop = 0;
+      progress.textContent = format.replace("{current}", current + 1).replace("{total}", pages.length);
+      prev.disabled = current === 0;
+      next.disabled = current === pages.length - 1;
+    }
+
+    controls.hidden = pages.length === 1;
+    show(0);
+    if (controls.hidden) return;
+    prev.addEventListener("click", () => show(current - 1), {signal});
+    next.addEventListener("click", () => show(current + 1), {signal});
+    document.addEventListener("keydown", (event) => {
+      if (event.defaultPrevented || document.querySelector(".timer[open]")) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.target.closest("input, textarea, select, [contenteditable], details")) return;
+      switch (event.key) {
+        case "ArrowLeft": show(current - 1); break;
+        case "ArrowRight": show(current + 1); break;
+        case "Home": show(0); break;
+        case "End": show(pages.length - 1); break;
+        default: return;
+      }
+      event.preventDefault();
+    }, {signal});
   }
   init();
   document.addEventListener("appview", init);

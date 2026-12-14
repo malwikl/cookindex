@@ -11,7 +11,14 @@ import (
 //go:embed web/pwa/*
 var pwaAssets embed.FS
 
+const (
+	faviconPath   = "/favicon.ico"
+	touchIconPath = "/apple-touch-icon.png"
+)
+
 func (a app) registerPWA(mux *http.ServeMux) {
+	registerPWAAsset(mux, faviconPath, "favicon.ico", "image/vnd.microsoft.icon")
+	registerPWAAsset(mux, touchIconPath, "apple-touch-icon.png", "image/png")
 	registerPWAAsset(mux, "/app-192.png", "app-192.png", "image/png")
 	registerPWAAsset(mux, "/app-512.png", "app-512.png", "image/png")
 	if a.authEnabled {

@@ -16,11 +16,25 @@ func TestHomeScreenStatusBarWithAndWithoutAuthentication(t *testing.T) {
 			`name="apple-mobile-web-app-capable" content="yes"`,
 			`name="apple-mobile-web-app-status-bar-style" content="black-translucent"`,
 			`name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"`,
-			`rel="icon" href="/app-192.png"`,
-			`rel="apple-touch-icon" href="/app-192.png"`,
+			`rel="icon" href="/favicon.ico"`,
+			`rel="apple-touch-icon" href="/apple-touch-icon.png"`,
 		} {
 			if strings.Count(body, meta) != 1 {
 				t.Errorf("auth enabled=%t: expected one instance of %s", authEnabled, meta)
+			}
+		}
+
+		mux := http.NewServeMux()
+		(app{authEnabled: authEnabled}).registerPWA(mux)
+		for path, contentType := range map[string]string{
+			"/favicon.ico":          "image/vnd.microsoft.icon",
+			"/apple-touch-icon.png": "image/png",
+		} {
+			icon := httptest.NewRecorder()
+			mux.ServeHTTP(icon, httptest.NewRequest(http.MethodGet, path, nil))
+			if icon.Code != http.StatusOK || icon.Header().Get("Content-Type") != contentType || icon.Body.Len() == 0 {
+				t.Errorf("auth enabled=%t: %s returned status %d, type %q, %d bytes",
+					authEnabled, path, icon.Code, icon.Header().Get("Content-Type"), icon.Body.Len())
 			}
 		}
 	}

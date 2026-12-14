@@ -30,7 +30,7 @@ jobs:
       - name: ShellCheck service scripts
         run: find root -type f -perm -111 -exec shellcheck --shell=bash {} +
       - name: Build candidate image
-        run: docker build --build-arg GOPRIVATE --secret id=uikittest_key,src="$RUNNER_TEMP/uikittest-key" --tag cookindex:candidate .
+        run: bash scripts/retry-ghcr-build.sh docker build --build-arg GOPRIVATE --secret id=uikittest_key,src="$RUNNER_TEMP/uikittest-key" --tag cookindex:candidate .
       - name: Verify the application and initialization security policy
         run: |
           set -o pipefail

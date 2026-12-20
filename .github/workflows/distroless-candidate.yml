@@ -7,6 +7,7 @@ on:
       - Dockerfile.distroless.dockerignore
       - compose.distroless.yml
       - .github/workflows/distroless-candidate.yml
+      - tools/distroless/**
       - tools/healthcheck/**
       - requirements.txt
       - go.mod
@@ -55,13 +56,14 @@ jobs:
       - name: Verify the exact candidate through Compose
         run: |
           set -euo pipefail
+          export COOKINDEX_DISTROLESS_IMAGE=cookindex:distroless-candidate
           compose=(docker compose --project-name cookindex-distroless-ci -f compose.distroless.yml)
           trap '"${compose[@]}" down -v' EXIT
           "${compose[@]}" up -d --wait --wait-timeout 60
-          "${compose[@]}" exec -T cookindex /usr/bin/python3 -I -B -c \
-            'import os, lxml.etree, recipe_scrapers; assert os.geteuid() == 1000 and os.getegid() == 1000; assert lxml.etree.XML(b"<recipe/>").tag == "recipe"; assert not os.path.exists("/bin/sh"); open("/data/.ci-persist", "w").close()'
+          "${compose[@]}" exec -T cookindex /usr/local/bin/python3.13 -I -B -c \
+            'import os, sys, ssl, lxml.etree, recipe_scrapers; assert sys.version_info[:3] == (3, 13, 18); assert os.geteuid() == 1000 and os.getegid() == 1000; assert lxml.etree.XML(b"<recipe/>").tag == "recipe"; assert not os.path.exists("/bin/sh"); open("/data/.ci-persist", "w").close()'
           "${compose[@]}" up -d --force-recreate --wait --wait-timeout 60
-          "${compose[@]}" exec -T cookindex /usr/bin/python3 -I -B -c \
+          "${compose[@]}" exec -T cookindex /usr/local/bin/python3.13 -I -B -c \
             'import os; assert os.path.isfile("/data/.ci-persist") and os.path.isfile("/data/recipes.db")'
       - uses: actions/setup-python@v5
         with:
@@ -72,7 +74,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/cookindex-python"
           cid=$(docker create cookindex:distroless-candidate)
           trap 'docker rm "$cid"' EXIT
-          docker cp "$cid:/usr/lib/python3/dist-packages/." "$RUNNER_TEMP/cookindex-python/"
+          docker cp "$cid:/usr/local/lib/python3.13/site-packages/." "$RUNNER_TEMP/cookindex-python/"
           python -m pip install pip-audit==2.10.1
           python -m pip_audit --path "$RUNNER_TEMP/cookindex-python"
       - uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3

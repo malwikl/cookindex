@@ -24,3 +24,5 @@
 !tools/
 !tools/healthcheck/
 !tools/healthcheck/main.go
+!tools/distroless/
+!tools/distroless/fixed-python-rootfs.sh

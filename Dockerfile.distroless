@@ -33,19 +33,18 @@ RUN build_time="${BUILD_TIME:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" \
 COPY tools/healthcheck/main.go /src/healthcheck.go
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/healthcheck /src/healthcheck.go
 
-FROM debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS python-build
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates python3-venv \
-    && rm -rf /var/lib/apt/lists/*
+FROM gcr.io/distroless/base-debian13:nonroot@sha256:90ec1ffea069bc956aefca8e868eaf22db7126950e25fc63913c07a5c518ec75 AS distroless-base
+
+FROM python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS python-build
 COPY requirements.txt /tmp/requirements.txt
-RUN python3 -m venv /tmp/venv \
-    && /tmp/venv/bin/python -m pip install --no-cache-dir --only-binary=lxml --target /opt/python -r /tmp/requirements.txt \
-    && PYTHONPATH=/opt/python /tmp/venv/bin/python -m pip check \
+COPY tools/distroless/fixed-python-rootfs.sh /tmp/fixed-python-rootfs.sh
+RUN --mount=from=distroless-base,target=/base,readonly \
+    bash /tmp/fixed-python-rootfs.sh \
     && install -d -m 0750 /layout/data /layout/import /layout/config
 
-FROM gcr.io/distroless/python3-debian13:nonroot@sha256:ea9e345788506e3b546f48ac256f461ab4c98bd08360878ae27fb1ec500304f0
+FROM distroless-base
 COPY --from=go-build --chown=0:0 --chmod=0555 /out/cookindex /out/healthcheck /usr/local/bin/
-COPY --from=python-build /opt/python /usr/lib/python3/dist-packages
+COPY --from=python-build /python-rootfs/ /
 COPY --from=python-build --chown=1000:1000 /layout/data /data
 COPY --from=python-build --chown=1000:1000 /layout/import /import
 COPY --from=python-build --chown=1000:1000 /layout/config /config
@@ -56,9 +55,9 @@ COPY licenses/ /usr/share/doc/cookindex/licenses/
 COPY internal/app/web/epilogue-OFL.txt /usr/share/doc/cookindex/web/
 COPY internal/app/web/pwa/BOOTSTRAP-LICENSE.txt /usr/share/doc/cookindex/web/pwa/
 ENV HOME=/data TZ=UTC APP_DATA_DIR=/data APP_CONFIG_DIR=/config COOKINDEX_IMPORT_DIR=/import \
-    PYTHONDONTWRITEBYTECODE=1 RECIPE_SCRAPERS_PYTHON=/usr/bin/python3
+    LD_LIBRARY_PATH=/usr/local/lib PYTHONDONTWRITEBYTECODE=1 RECIPE_SCRAPERS_PYTHON=/usr/local/bin/python3.13
 USER 1000:1000
-RUN ["/usr/bin/python3", "-I", "-B", "-c", "import lxml.etree, recipe_scrapers"]
+RUN ["/usr/local/bin/python3.13", "-I", "-B", "-c", "import bz2, ctypes, lzma, sqlite3, ssl, sys, lxml.etree, recipe_scrapers; assert sys.version_info[:3] == (3, 13, 18)"]
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/cookindex"]
 CMD ["-addr", "0.0.0.0:8080", "-db", "/data/recipes.db"]

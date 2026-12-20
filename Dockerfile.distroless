@@ -45,7 +45,7 @@ RUN python3 -m venv /tmp/venv \
 
 FROM gcr.io/distroless/python3-debian13:nonroot@sha256:ea9e345788506e3b546f48ac256f461ab4c98bd08360878ae27fb1ec500304f0
 COPY --from=go-build --chown=0:0 --chmod=0555 /out/cookindex /out/healthcheck /usr/local/bin/
-COPY --from=python-build /opt/python /opt/python
+COPY --from=python-build /opt/python /usr/lib/python3/dist-packages
 COPY --from=python-build --chown=1000:1000 /layout/data /data
 COPY --from=python-build --chown=1000:1000 /layout/import /import
 COPY --from=python-build --chown=1000:1000 /layout/config /config
@@ -56,9 +56,9 @@ COPY licenses/ /usr/share/doc/cookindex/licenses/
 COPY internal/app/web/epilogue-OFL.txt /usr/share/doc/cookindex/web/
 COPY internal/app/web/pwa/BOOTSTRAP-LICENSE.txt /usr/share/doc/cookindex/web/pwa/
 ENV HOME=/data TZ=UTC APP_DATA_DIR=/data APP_CONFIG_DIR=/config COOKINDEX_IMPORT_DIR=/import \
-    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/opt/python RECIPE_SCRAPERS_PYTHON=/usr/bin/python3
+    PYTHONDONTWRITEBYTECODE=1 RECIPE_SCRAPERS_PYTHON=/usr/bin/python3
 USER 1000:1000
-RUN ["/usr/bin/python3", "-c", "import lxml.etree, recipe_scrapers"]
+RUN ["/usr/bin/python3", "-I", "-B", "-c", "import lxml.etree, recipe_scrapers"]
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/cookindex"]
 CMD ["-addr", "0.0.0.0:8080", "-db", "/data/recipes.db"]

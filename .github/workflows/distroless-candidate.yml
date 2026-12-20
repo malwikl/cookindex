@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - Dockerfile.distroless
+      - Dockerfile.distroless.dockerignore
       - compose.distroless.yml
       - .github/workflows/distroless-candidate.yml
       - tools/healthcheck/**
@@ -45,6 +46,8 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
           govulncheck -scan module
       - name: Build candidate without publishing
+        id: build
+        if: ${{ !cancelled() }}
         run: |
           docker build --pull -f Dockerfile.distroless \
             --build-arg GOPRIVATE --secret id=uikittest_key,src="$RUNNER_TEMP/uikittest-key" \
@@ -73,12 +76,12 @@ jobs:
           python -m pip install pip-audit==2.10.1
           python -m pip_audit --path "$RUNNER_TEMP/cookindex-python"
       - uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        if: always() && !cancelled()
+        if: always() && steps.build.outcome == 'success' && !cancelled()
         id: grype
         with:
           grype-version: v0.122.1
       - name: Scan the exact Docker candidate
-        if: always() && steps.grype.outcome == 'success' && !cancelled()
+        if: always() && steps.build.outcome == 'success' && steps.grype.outcome == 'success' && !cancelled()
         env:
           GRYPE: ${{ steps.grype.outputs.cmd }}
         run: |

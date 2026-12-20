@@ -1,0 +1,64 @@
+# syntax=docker/dockerfile:1
+FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS go-build
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends openssh-client \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY go.mod go.sum ./
+ARG GOPRIVATE
+RUN --mount=type=secret,id=go_netrc,target=/root/.netrc \
+    --mount=type=secret,id=uikittest_key \
+    --mount=type=bind,source=.github/actions/uikittest-access/known_hosts,target=/run/uikittest_known_hosts \
+    if [ -f /run/secrets/uikittest_key ]; then \
+        export GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0=url.ssh://git@github.com/malwikl/uikittest.insteadOf \
+            GIT_CONFIG_VALUE_0=https://github.com/malwikl/uikittest \
+            GIT_SSH_COMMAND="ssh -i /run/secrets/uikittest_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/run/uikittest_known_hosts"; \
+    fi \
+    && go mod download
+COPY cmd/ cmd/
+COPY internal/ internal/
+ARG TARGETOS
+ARG TARGETARCH
+ARG BUILD_VERSION=dev
+ARG BUILD_NUMBER=local
+ARG BUILD_TIME
+RUN build_time="${BUILD_TIME:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" \
+    && uikittest_dir="$(go list -m -f '{{.Dir}}' github.com/malwikl/uikittest)" \
+    && install -D -m 0644 "$uikittest_dir/LICENSE" /out/uikittest-LICENSE \
+    && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -mod=readonly -trimpath \
+        -ldflags="-X github.com/malwikl/cookindex/internal/app.buildVersion=${BUILD_VERSION} -X github.com/malwikl/cookindex/internal/app.buildNumber=${BUILD_NUMBER} -X github.com/malwikl/cookindex/internal/app.buildTime=${build_time}" \
+        -o /out/cookindex ./cmd/cookindex
+COPY tools/healthcheck/main.go /src/healthcheck.go
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/healthcheck /src/healthcheck.go
+
+FROM debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS python-build
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt /tmp/requirements.txt
+RUN python3 -m venv /tmp/venv \
+    && /tmp/venv/bin/python -m pip install --no-cache-dir --only-binary=lxml --target /opt/python -r /tmp/requirements.txt \
+    && PYTHONPATH=/opt/python /tmp/venv/bin/python -m pip check \
+    && install -d -m 0750 /layout/data /layout/import /layout/config
+
+FROM gcr.io/distroless/python3-debian13:nonroot@sha256:ea9e345788506e3b546f48ac256f461ab4c98bd08360878ae27fb1ec500304f0
+COPY --from=go-build --chown=0:0 --chmod=0555 /out/cookindex /out/healthcheck /usr/local/bin/
+COPY --from=python-build /opt/python /opt/python
+COPY --from=python-build --chown=1000:1000 /layout/data /data
+COPY --from=python-build --chown=1000:1000 /layout/import /import
+COPY --from=python-build --chown=1000:1000 /layout/config /config
+COPY LICENSE THIRD_PARTY_NOTICES.md requirements.txt /usr/share/doc/cookindex/
+COPY --from=go-build /out/uikittest-LICENSE /usr/share/doc/cookindex/licenses/uikittest/LICENSE
+COPY --from=go-build /src/go.mod /usr/share/doc/cookindex/
+COPY licenses/ /usr/share/doc/cookindex/licenses/
+COPY internal/app/web/epilogue-OFL.txt /usr/share/doc/cookindex/web/
+COPY internal/app/web/pwa/BOOTSTRAP-LICENSE.txt /usr/share/doc/cookindex/web/pwa/
+ENV HOME=/data TZ=UTC APP_DATA_DIR=/data APP_CONFIG_DIR=/config COOKINDEX_IMPORT_DIR=/import \
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/opt/python RECIPE_SCRAPERS_PYTHON=/usr/bin/python3
+USER 1000:1000
+RUN ["/usr/bin/python3", "-c", "import lxml.etree, recipe_scrapers"]
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/cookindex"]
+CMD ["-addr", "0.0.0.0:8080", "-db", "/data/recipes.db"]

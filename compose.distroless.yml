@@ -1,0 +1,40 @@
+services:
+  cookindex:
+    image: ${COOKINDEX_DISTROLESS_IMAGE:-cookindex:distroless-candidate}
+    user: "${PUID:-${COOKINDEX_UID:-1000}}:${PGID:-${COOKINDEX_GID:-1000}}"
+    command: ["-addr", "${COOKINDEX_ADDR:-0.0.0.0:8080}", "-db", "${COOKINDEX_DB_PATH:-${APP_DATA_DIR:-/data}/recipes.db}"]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "${COOKINDEX_PORT:-8080}:8080"
+    volumes:
+      - "${COOKINDEX_DATA_DIR:-cookindex-data}:${APP_DATA_DIR-/data}"
+      - "${COOKINDEX_IMPORT_DIR:-cookindex-import}:/import"
+    environment:
+      HOME: "${APP_DATA_DIR:-/data}"
+      TZ: "${TZ-UTC}"
+      APP_DATA_DIR: "${APP_DATA_DIR-/data}"
+      APP_CONFIG_DIR: "${APP_CONFIG_DIR-/config}"
+      COOKINDEX_AUTH_MODE: "${COOKINDEX_AUTH_MODE:-none}"
+      COOKINDEX_AUTH_BOOTSTRAP_CODE: "${COOKINDEX_AUTH_BOOTSTRAP_CODE:-}"
+      COOKINDEX_AUTH_RP_ID: "${COOKINDEX_AUTH_RP_ID:-}"
+      COOKINDEX_AUTH_ORIGINS: "${COOKINDEX_AUTH_ORIGINS:-}"
+      COOKINDEX_AUTH_SECURE_COOKIES: "${COOKINDEX_AUTH_SECURE_COOKIES:-true}"
+      COOKINDEX_OPENIDCONNECT_ISSUER: "${COOKINDEX_OPENIDCONNECT_ISSUER:-}"
+      COOKINDEX_OPENIDCONNECT_CLIENT_ID: "${COOKINDEX_OPENIDCONNECT_CLIENT_ID:-}"
+      COOKINDEX_OPENIDCONNECT_CLIENT_SECRET: "${COOKINDEX_OPENIDCONNECT_CLIENT_SECRET:-}"
+      COOKINDEX_OPENIDCONNECT_REDIRECT_URL: "${COOKINDEX_OPENIDCONNECT_REDIRECT_URL:-}"
+      COOKINDEX_OPENIDCONNECT_ACCESS: "${COOKINDEX_OPENIDCONNECT_ACCESS:-}"
+      COOKINDEX_OPENIDCONNECT_REQUIRED_GROUPS: "${COOKINDEX_OPENIDCONNECT_REQUIRED_GROUPS:-}"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  cookindex-data:
+  cookindex-import:

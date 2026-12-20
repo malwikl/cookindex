@@ -28,6 +28,7 @@ PYTHONPATH="$target" python3.13 -m pip check
     fi
     printf '%s\n' "$dependencies" | awk '$2 == "=>" && $3 ~ /^\// { print $3 }'
 done | sort -u | while IFS= read -r file; do
+    file=$(realpath -ms "$file")
     case "$file" in
       /usr/local/lib/libpython3.13.so.1.0|"$root"/*) continue ;;
       /lib/*) path=/usr$file ;;

@@ -38,10 +38,14 @@ RUN apk upgrade --no-cache \
 
 FROM python-base AS python-build
 COPY requirements.txt /tmp/
-RUN apk add --no-cache py3-pip \
-    && python3 -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir --only-binary=lxml -r /tmp/requirements.txt \
-    && /opt/venv/bin/pip check
+# Alpine v3.24's py3-pip is affected by GHSA-qwm4-qh6w-59xr.
+# Bootstrap with the verified PyPI wheel only in this stage; the runtime gets no pip.
+ADD --checksum=sha256:5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb \
+    https://files.pythonhosted.org/packages/81/58/267b69da183283de67d6f1567dca30b7725f556a5a96451a096e426097e4/pip-26.3.1-py3-none-any.whl /tmp/pip.whl
+RUN python3 -m venv --without-pip /opt/venv \
+    && PYTHONPATH=/tmp/pip.whl /opt/venv/bin/python -m pip install --no-cache-dir --only-binary=lxml -r /tmp/requirements.txt \
+    && PYTHONPATH=/tmp/pip.whl /opt/venv/bin/python -m pip check \
+    && /opt/venv/bin/python -I -c 'import importlib.util; assert importlib.util.find_spec("pip") is None'
 
 FROM python-base
 RUN install -d /data \

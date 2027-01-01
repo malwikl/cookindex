@@ -33,8 +33,9 @@ RUN build_time="${BUILD_TIME:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" \
         -ldflags="-X github.com/malwikl/cookindex/internal/app.buildVersion=${BUILD_VERSION} -X github.com/malwikl/cookindex/internal/app.buildNumber=${BUILD_NUMBER} -X github.com/malwikl/cookindex/internal/app.buildTime=${build_time}" \
         -o /out/cookindex ./cmd/cookindex
 FROM ghcr.io/linuxserver/baseimage-alpine:3.24@sha256:9422d2bfe642ec27ee974bf58add50e4b3b9b5d15eeb41af0844e3cbc3e8f3e3 AS python-base
+# Require the Alpine fix for CVE-2026-154739 and CVE-2026-154740.
 RUN apk upgrade --no-cache \
-    && apk add --no-cache python3
+    && apk add --no-cache python3 'sqlite-libs>=3.54.1-r2'
 
 FROM python-base AS python-build
 COPY requirements.txt /tmp/
